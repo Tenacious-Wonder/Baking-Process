@@ -1,28 +1,25 @@
 package org.bakingprocess.recipe;
 
 import com.mojang.datafixers.util.Either;
-import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.Recipe;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.recipe.RecipeType;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.recipe.input.RecipeInput;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.world.World;
 import org.bakingprocess.registry.ModRecipeSerializers;
 import org.bakingprocess.registry.ModRecipeTypes;
 import org.twcore.api.content.ContainerUtil;
 import org.twcore.content.Content;
 
-public class StoveRecipe implements Recipe<Inventory> {
-    protected final Identifier id;
+public class StoveRecipe implements Recipe<RecipeInput> {
     protected final Either<ItemStack, Content> input;
     protected final Either<ItemStack, Content> output;
     protected final int bakingTime;
     protected final int MaxInputCount;
 
-    public StoveRecipe(Identifier id, Either<ItemStack, Content> input, Either<ItemStack, Content> output, int MaxInputCount, int bakingTime) {
-        this.id = id;
+    public StoveRecipe(Either<ItemStack, Content> input, Either<ItemStack, Content> output, int MaxInputCount, int bakingTime) {
         this.input = input;
         this.output = output;
         this.MaxInputCount = MaxInputCount;
@@ -34,16 +31,16 @@ public class StoveRecipe implements Recipe<Inventory> {
     }
 
     @Override
-    public boolean matches(Inventory inventory, World world) {
-        ItemStack stack = inventory.getStack(0);
+    public boolean matches(RecipeInput inventory, World world) {
+        ItemStack stack = inventory.getStackInSlot(0);
 
         return input.map(inputStack -> ItemStack.areItemsEqual(stack, inputStack),
                 inputContent -> inputContent.equals(ContainerUtil.extractContent(stack)));
     }
 
     @Override
-    public ItemStack craft(Inventory inventory, DynamicRegistryManager registryManager) {
-        ItemStack stack = inventory.getStack(0);
+    public ItemStack craft(RecipeInput inventory, RegistryWrapper.WrapperLookup registryManager) {
+        ItemStack stack = inventory.getStackInSlot(0);
         int count = Math.min(stack.getCount(), MaxInputCount);
 
         return output.map(outputStack -> outputStack.copyWithCount(count),
@@ -58,14 +55,9 @@ public class StoveRecipe implements Recipe<Inventory> {
     }
 
     @Override
-    public ItemStack getOutput(DynamicRegistryManager registryManager) {
+    public ItemStack getResult(RegistryWrapper.WrapperLookup registryManager) {
         return this.output.map(outputStack -> outputStack,
                 outputContent -> ItemStack.EMPTY);
-    }
-
-    @Override
-    public Identifier getId() {
-        return this.id;
     }
 
     @Override

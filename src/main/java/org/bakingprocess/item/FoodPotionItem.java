@@ -35,7 +35,7 @@ public class FoodPotionItem extends BlockItem {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 32;
     }
 

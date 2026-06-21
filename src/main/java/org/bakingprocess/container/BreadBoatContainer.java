@@ -1,8 +1,9 @@
 package org.bakingprocess.container;
 
-import net.minecraft.item.FoodComponent;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
+import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.StringIdentifiable;
 import org.bakingprocess.item.BreadBoatItem;
@@ -41,9 +42,10 @@ public class BreadBoatContainer extends ContainerType {
 
     @Override
     public @Nullable Content extractContent(ItemStack stack) {
-        if (stack.getNbt() != null && stack.hasNbt()
-                && stack.getNbt().contains(SOUP_KEY, NbtElement.STRING_TYPE)) {
-            String soupKey = stack.getNbt().getString(SOUP_KEY);
+        NbtComponent nbt = stack.get(DataComponentTypes.CUSTOM_DATA);
+
+        if (nbt != null && nbt.contains(SOUP_KEY)) {
+            String soupKey = nbt.copyNbt().getString(SOUP_KEY);
             return TWRegistries.CONTENT.get(Identifier.tryParse(soupKey));
         }
 
@@ -56,8 +58,9 @@ public class BreadBoatContainer extends ContainerType {
 
         // 清空容器
         if (content == null) {
-            if (stack.hasNbt()) {
-                stack.getOrCreateNbt().remove(SOUP_KEY);
+            if (stack.contains(DataComponentTypes.CUSTOM_DATA)) {
+                stack.set(DataComponentTypes.CUSTOM_DATA, stack.get(DataComponentTypes.CUSTOM_DATA)
+                        .apply(nbtCompound -> nbtCompound.remove(SOUP_KEY)));
             }
 
             return stack;
@@ -65,7 +68,8 @@ public class BreadBoatContainer extends ContainerType {
 
         // 替换内容物
         if (canContain(content)) {
-            stack.getOrCreateNbt().putString(SOUP_KEY, TWRegistries.CONTENT.getId(content).toString());
+            stack.set(DataComponentTypes.CUSTOM_DATA, stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT)
+                    .apply(nbtCompound -> nbtCompound.putString(SOUP_KEY, TWRegistries.CONTENT.getId(content).toString())));
         }
 
         return stack;

@@ -15,7 +15,7 @@ public class ModRecipeSerializers {
     public static final RecipeSerializer<?> PLATING = register("plating", new PlatingRecipeSerializer());
 
     private static <S extends RecipeSerializer<?>> S register(String id, S serializer) {
-        return Registry.register(Registries.RECIPE_SERIALIZER, new Identifier(BakingProcess.MOD_ID, id), serializer);
+        return Registry.register(Registries.RECIPE_SERIALIZER, Identifier.of(BakingProcess.MOD_ID, id), serializer);
     }
 
     public static void registerAll() {}

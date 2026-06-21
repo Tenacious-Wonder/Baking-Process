@@ -1,9 +1,7 @@
 package org.bakingprocess.block;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
@@ -28,9 +26,15 @@ public class CuttingBoardBlock extends UpPlaceBlock {
     protected static final VoxelShape SHAPE_X = Block.createCuboidShape(0.0, 0.0, 0.5, 16.0, 1.5, 15.5);
     protected static final VoxelShape SHAPE_Z = Block.createCuboidShape(0.5, 0.0, 0.0, 15.5, 1.5, 16.0);
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
+    public static final MapCodec<CuttingBoardBlock> CODEC = createCodec(CuttingBoardBlock::new);
 
     public CuttingBoardBlock(Settings settings) {
         super(settings);
+    }
+
+    @Override
+    protected MapCodec<? extends BlockWithEntity> getCodec() {
+        return CODEC;
     }
 
     @Override
@@ -75,7 +79,8 @@ public class CuttingBoardBlock extends UpPlaceBlock {
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
         ItemStack handStack = player.getStackInHand(hand);
         BlockEntity blockEntity = world.getBlockEntity(pos);
 
@@ -86,7 +91,7 @@ public class CuttingBoardBlock extends UpPlaceBlock {
             }
 
             // 如果切割失败或条件不满足，执行父类逻辑（取出和放置）
-            return super.onUse(state, world, pos, player, hand, hit);
+            return super.onUse(state, world, pos, player, hit);
         }
 
         return ActionResult.FAIL;

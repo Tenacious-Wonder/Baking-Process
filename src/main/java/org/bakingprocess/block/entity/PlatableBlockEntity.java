@@ -4,6 +4,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.recipe.RecipeEntry;
+import net.minecraft.recipe.input.RecipeInput;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.HitResult;
@@ -48,7 +50,7 @@ import java.util.List;
  * @see PlatingProcess
  * @see PlayerAction
  */
-public interface PlatableBlockEntity extends Inventory {
+public interface PlatableBlockEntity extends Inventory, RecipeInput {
 
     // ==================== 容器信息方法 ====================
 
@@ -194,7 +196,7 @@ public interface PlatableBlockEntity extends Inventory {
      * @param hand 玩家的手
      * @param hit 操作的上下文
      */
-    void onPlatingComplete(World world, BlockPos pos, PlatingRecipe recipe, PlayerEntity player, Hand hand, HitResult hit);
+    void onPlatingComplete(World world, BlockPos pos, RecipeEntry<PlatingRecipe> recipe, PlayerEntity player, Hand hand, HitResult hit);
 
     /**
      * 当盘子中的食物被吃完时调用。
@@ -322,6 +324,16 @@ public interface PlatableBlockEntity extends Inventory {
     @Override
     default boolean isEmpty() {
         return getPerformedActions().isEmpty();
+    }
+
+    @Override
+    default int getSize() {
+        return size();
+    }
+
+    @Override
+    default ItemStack getStackInSlot(int slot) {
+        return getStack(slot);
     }
 
     // ==================== 便捷默认方法 ====================

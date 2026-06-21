@@ -4,13 +4,16 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
+import net.minecraft.component.type.SuspiciousStewEffectsComponent;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.FoodComponent;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -32,13 +35,13 @@ public class CrippledSuspiciousStewBlock extends CrippledStewBlock implements Bl
     public void onPlaced(World world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
         super.onPlaced(world, pos, state, placer, itemStack);
 
-        // 将物品NBT中的效果数据传递给方块实体
         BlockEntity blockEntity = world.getBlockEntity(pos);
         if (blockEntity instanceof SuspiciousStewBlockEntity suspiciousStewBlockEntity) {
-            NbtCompound stackNbt = itemStack.getNbt();
-            if (stackNbt != null) {
-                suspiciousStewBlockEntity.readCustomDataFromItem(stackNbt);
-            }
+            SuspiciousStewEffectsComponent stewEffects = itemStack.getOrDefault(
+                    DataComponentTypes.SUSPICIOUS_STEW_EFFECTS,
+                    SuspiciousStewEffectsComponent.DEFAULT
+            );
+            suspiciousStewBlockEntity.readCustomDataFromItem(stewEffects);
         }
     }
 
@@ -47,41 +50,38 @@ public class CrippledSuspiciousStewBlock extends CrippledStewBlock implements Bl
         if (!player.canConsume(false)) {
             return ActionResult.PASS;
         }
-        // 应用迷之炖菜的效果
         if (world instanceof World) {
             BlockEntity blockEntity = world.getBlockEntity(pos);
             if (blockEntity instanceof SuspiciousStewBlockEntity suspiciousStewBlockEntity) {
-                // 应用所有存储的效果
                 suspiciousStewBlockEntity.getEffectMap().forEach((effectId, duration) -> {
-                    StatusEffect effect = StatusEffect.byRawId(effectId);
-                    if (effect != null) {
-                        player.addStatusEffect(new StatusEffectInstance(effect, (duration / 4) + 1));
-                    }
+                    // 从注册表中获取 RegistryEntry<StatusEffect>
+                    RegistryKey<StatusEffect> key = RegistryKey.of(Registries.STATUS_EFFECT.getKey(), effectId);
+                    Registries.STATUS_EFFECT.getEntry(key).ifPresent(entry -> {
+                        player.addStatusEffect(new StatusEffectInstance(entry, (duration / 4) + 1));
+                    });
                 });
             }
         }
-        // 调用父类的食用逻辑
         return super.tryUse(world, pos, state, player);
     }
 
     @Override
-    public void onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
-        // 在破坏方块时也应用效果
+    public BlockState onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
+        // 修复无限递归：调用父类的 onBreak
+        BlockState result = super.onBreak(world, pos, state, player);
         if (!world.isClient && state.get(NUMBER_OF_USE) > 0) {
             BlockEntity blockEntity = world.getBlockEntity(pos);
             if (blockEntity instanceof SuspiciousStewBlockEntity suspiciousStewBlockEntity) {
-                // 应用所有存储的效果
                 suspiciousStewBlockEntity.getEffectMap().forEach((effectId, duration) -> {
-                    StatusEffect effect = StatusEffect.byRawId(effectId);
-                    if (effect != null) {
+                    RegistryKey<StatusEffect> key = RegistryKey.of(Registries.STATUS_EFFECT.getKey(), effectId);
+                    Registries.STATUS_EFFECT.getEntry(key).ifPresent(entry -> {
                         int Duration = duration / 4;
                         int numberOfEat = state.get(NUMBER_OF_USE);
-                        player.addStatusEffect(new StatusEffectInstance(effect, Duration * numberOfEat));
-                    }
+                        player.addStatusEffect(new StatusEffectInstance(entry, Duration * numberOfEat));
+                    });
                 });
             }
         }
-
-        super.onBreak(world, pos, state, player);
+        return result;
     }
 }

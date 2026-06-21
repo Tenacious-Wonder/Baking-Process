@@ -16,7 +16,7 @@ public class ModItemGroups {
     private static void ModItemGroup(){
         Registry.register(
                 Registries.ITEM_GROUP,
-                new Identifier(BakingProcess.MOD_ID, "main"),
+                Identifier.of(BakingProcess.MOD_ID, "main"),
                 ItemGroup.create(ItemGroup.Row.TOP, -1)
                         .displayName(Text.translatable("itemgroup.baking_process"))
                         .icon(() -> new ItemStack(ModItems.GRINDING_STONE))
@@ -103,7 +103,7 @@ public class ModItemGroups {
         );
         Registry.register(
                 Registries.ITEM_GROUP,
-                new Identifier(BakingProcess.MOD_ID, "all_dish"),
+                Identifier.of(BakingProcess.MOD_ID, "all_dish"),
                 ItemGroup.create(ItemGroup.Row.TOP, -1)
                         .displayName(Text.translatable("itemgroup.baking_process.plating"))
                         .icon(() -> new ItemStack(ModItems.GRINDING_STONE))

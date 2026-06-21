@@ -42,7 +42,8 @@ public class EmptyBreadBoatBlock extends SimpleFoodBlock {
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
         ItemStack handStack = player.getStackInHand(hand);
         Content content = ContainerUtil.extractContent(handStack);
         BreadBoatContainer.BreadBoatSoupType soupType = BreadBoatContainer.BreadBoatSoupType.fromContent(content);
@@ -68,6 +69,6 @@ public class EmptyBreadBoatBlock extends SimpleFoodBlock {
             }
         }
 
-        return super.onUse(state, world, pos, player, hand, hit);
+        return super.onUse(state, world, pos, player, hit);
     }
 }

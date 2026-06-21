@@ -4,8 +4,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ShapeContext;
+import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.FoodComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.sound.SoundEvents;
@@ -48,7 +48,7 @@ public class CrippledStewBlock extends CrippledBlock {
             return ActionResult.PASS;
         } else {
             world.playSound(player, pos, SoundEvents.ENTITY_GENERIC_DRINK, player.getSoundCategory(), 1.0F, 1.0F);
-            player.getHungerManager().add(foodComponent.getHunger() / 4, foodComponent.getSaturationModifier() / 4.0F);
+            player.getHungerManager().add(foodComponent.nutrition() / 4, foodComponent.saturation() / 4.0F);
             int i = state.get(NUMBER_OF_USE);
             world.emitGameEvent(player, GameEvent.EAT, pos);
             if (i < useNumber) {
@@ -67,15 +67,16 @@ public class CrippledStewBlock extends CrippledBlock {
     }
 
     @Override
-    public void onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
-        super.onBreak(world,pos, state, player);
+    public BlockState onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
+        BlockState result = onBreak(world,pos, state, player);
         if (!world.isClient && state.get(NUMBER_OF_USE) > 0) {
-            int hunger = foodComponent.getHunger() / 4;
-            float saturation = foodComponent.getSaturationModifier() / 4.0F;
+            int hunger = foodComponent.nutrition() / 4;
+            float saturation = foodComponent.saturation() / 4.0F;
             int numberOfEat = state.get(NUMBER_OF_USE);
             player.getHungerManager().add(hunger * numberOfEat, saturation * numberOfEat);
             world.emitGameEvent(player, GameEvent.EAT, pos);
         }
+        return result;
     }
 
     public static BlockState getStewState(BlockState state) {

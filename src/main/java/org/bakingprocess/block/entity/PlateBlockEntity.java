@@ -10,6 +10,8 @@ import net.minecraft.nbt.NbtElement;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.recipe.RecipeEntry;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
@@ -28,6 +30,7 @@ import org.bakingprocess.recipe.PlatingRecipe;
 import org.bakingprocess.registry.ModBlockEntityTypes;
 import org.bakingprocess.registry.ModItems;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnknownNullability;
 import org.twcore.api.process.PlayerAction;
 import org.twcore.content.Content;
 import org.twcore.process.playeraction.PlayerActionListUtil;
@@ -253,18 +256,18 @@ public class PlateBlockEntity extends BlockEntity implements PlatableBlockEntity
     // ==================== NBT 序列化 ====================
 
     @Override
-    public void readNbt(NbtCompound nbt) {
-        super.readNbt(nbt);
+    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readNbt(nbt, registryLookup);
 
         // 清除当前状态
         this.performedActions.clear();
 
         if (nbt.contains("eat_process")) {
-            platingProcess.readFromNbt(nbt.getCompound("plating_process"));
+            platingProcess.readFromNbt(nbt.getCompound("plating_process"), registryLookup);
         }
 
         if (nbt.contains("eat_process")) {
-            eatProcess.readFromNbt(nbt.getCompound("eat_process"));
+            eatProcess.readFromNbt(nbt.getCompound("eat_process"), registryLookup);
         }
 
         // 读取菜肴
@@ -279,15 +282,15 @@ public class PlateBlockEntity extends BlockEntity implements PlatableBlockEntity
     }
 
     @Override
-    protected void writeNbt(NbtCompound nbt) {
-        super.writeNbt(nbt);
+    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeNbt(nbt, registryLookup);
 
         NbtCompound platingNbt = new NbtCompound();
-        platingProcess.writeToNbt(platingNbt);
+        platingProcess.writeToNbt(platingNbt, registryLookup);
         nbt.put("plating_process", platingNbt);
 
         NbtCompound eatNbt = new NbtCompound();
-        eatProcess.writeToNbt(eatNbt);
+        eatProcess.writeToNbt(eatNbt, registryLookup);
         nbt.put("eat_process", eatNbt);
 
         if (outcome != null) {
@@ -311,9 +314,9 @@ public class PlateBlockEntity extends BlockEntity implements PlatableBlockEntity
     }
 
     @Override
-    public void onPlatingComplete(World world, BlockPos pos, PlatingRecipe recipe, PlayerEntity player, Hand hand, HitResult hit) {
+    public void onPlatingComplete(World world, BlockPos pos, @UnknownNullability RecipeEntry<PlatingRecipe> recipe, PlayerEntity player, Hand hand, HitResult hit) {
         // 设置菜肴
-        setOutcome(recipe.getDishes());
+        setOutcome(recipe.value().getDishes());
 
         // 消耗一个完成物品
         if (!player.isCreative()) {
@@ -380,8 +383,8 @@ public class PlateBlockEntity extends BlockEntity implements PlatableBlockEntity
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
-        return createNbt();
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
+        return this.createNbt(registryLookup);
     }
 
     @Override

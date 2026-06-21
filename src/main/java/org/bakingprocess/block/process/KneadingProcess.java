@@ -5,9 +5,12 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventories;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
+import net.minecraft.recipe.RecipeEntry;
+import net.minecraft.recipe.input.RecipeInput;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
@@ -33,7 +36,7 @@ import java.util.*;
 /**
  * 揉面流程实现类，管理所有状态数据。
  */
-public class KneadingProcess<T extends BlockEntity & Inventory> extends AbstractProcess<T> implements Inventory {
+public class KneadingProcess<T extends BlockEntity & Inventory> extends AbstractProcess<T> implements Inventory, RecipeInput {
     /** 可加入盆中的额外物品集合 */
     public static final Set<Item> CAN_ADD_OTHER = Set.of(ModItems.SALT_CUBES, ModItems.SALT_FLOUR, Items.SUGAR, ModItems.SUGAR_FLOUR, Items.EGG);
     public static final Set<Item> CAN_ADD_FLOUR = Set.of(ModItems.WHEAT_FLOUR, ModItems.COCOA_FLOUR);
@@ -225,9 +228,9 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
                 // 先创建物品的副本，用于存储
                 ItemStack extraCopy = new ItemStack(heldStack.getItem(), 1);
 
-                // 如果需要保留NBT数据，可以这样复制
-                if (heldStack.getNbt() != null && heldStack.hasNbt()) {
-                    extraCopy.setNbt(heldStack.getNbt().copy());
+                // 如果需要保留组件数据，可以这样复制
+                if (heldStack.getComponentChanges() != null) {
+                    extraCopy.applyChanges(heldStack.getComponentChanges());
                 }
 
                 // 消耗1个额外物品
@@ -321,7 +324,7 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
 
     private ItemStack craftDough(World world) {
         // 查找匹配的配方
-        Optional<DoughRecipe> recipe = world.getRecipeManager()
+        Optional<RecipeEntry<DoughRecipe>> recipe = world.getRecipeManager()
                 .getFirstMatch(ModRecipeTypes.DOUGH_MAKING, this, world);
 
         if (recipe.isPresent()) {
@@ -332,7 +335,7 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
             kneadingCount = 0;
             processedSkip = false;
 
-            return recipe.get().getOutput(world.getRegistryManager()).copy();
+            return recipe.get().value().getResult(world.getRegistryManager()).copy();
         }
 
         return ItemStack.EMPTY;
@@ -423,11 +426,11 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
     // ============ NBT持久化 ============
 
     @Override
-    public void writeToNbt(NbtCompound nbt) {
-        super.writeToNbt(nbt);
+    public void writeToNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeToNbt(nbt, registryLookup);
 
         // 保存额外物品库存
-        Inventories.writeNbt(nbt, extraInventory);
+        Inventories.writeNbt(nbt, extraInventory, registryLookup);
 
         // 保存面粉计数
         NbtCompound floursNbt = new NbtCompound();
@@ -454,8 +457,8 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
     }
 
     @Override
-    public void readFromNbt(NbtCompound nbt) {
-        super.readFromNbt(nbt);
+    public void readFromNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readFromNbt(nbt, registryLookup);
 
         // 清空现有数据
         extraInventory.clear();
@@ -463,7 +466,7 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
         liquidCounts.clear();
 
         // 读取额外物品库存
-        Inventories.readNbt(nbt, extraInventory);
+        Inventories.readNbt(nbt, extraInventory, registryLookup);
 
         // 读取面粉计数
         if (nbt.contains("flours")) {
@@ -496,6 +499,16 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
     @Override
     public int size() {
         return TOTAL_SLOTS;
+    }
+
+    @Override
+    public ItemStack getStackInSlot(int slot) {
+        return getStack(slot);
+    }
+
+    @Override
+    public int getSize() {
+        return size();
     }
 
     @Override

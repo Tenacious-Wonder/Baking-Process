@@ -1,10 +1,10 @@
 package org.bakingprocess.block.process;
 
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.item.FoodComponent;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.world.World;
@@ -62,15 +62,15 @@ public class EatDishesProcess<T extends BlockEntity & PlatableBlockEntity> exten
     }
 
     @Override
-    public void readFromNbt(NbtCompound nbt) {
-        super.readFromNbt(nbt);
+    public void readFromNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readFromNbt(nbt, registryLookup);
         remainingEats = nbt.getInt("remaining_eats");
         totalEats = nbt.getInt("total_eats");
     }
 
     @Override
-    public void writeToNbt(NbtCompound nbt) {
-        super.writeToNbt(nbt);
+    public void writeToNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeToNbt(nbt, registryLookup);
         nbt.putInt("remaining_eats", remainingEats);
         nbt.putInt("total_eats", totalEats);
     }
@@ -94,7 +94,7 @@ public class EatDishesProcess<T extends BlockEntity & PlatableBlockEntity> exten
             }
 
             // 检查食用条件
-            boolean canEat = (context.player().getAbilities().invulnerable || outcome.getFoodComponent().isAlwaysEdible() || context.player().getHungerManager().isNotFull());
+            boolean canEat = (context.player().getAbilities().invulnerable || outcome.getFoodComponent().canAlwaysEat() || context.player().getHungerManager().isNotFull());
             if (!canEat) {
                 if (remainingEats == totalEats) {
                     return StepResult.complete(ActionResult.PASS);
@@ -134,9 +134,9 @@ public class EatDishesProcess<T extends BlockEntity & PlatableBlockEntity> exten
             perEatFood.eat(context.player());
 
             // 处理状态效果：每个效果持续时间除以 totalEats，概率不变
-            for (Pair<StatusEffectInstance, Float> pair : fullFood.getStatusEffects()) {
-                StatusEffectInstance effect = pair.getFirst();
-                float probability = pair.getSecond();
+            for (FoodComponent.StatusEffectEntry pair : fullFood.effects()) {
+                StatusEffectInstance effect = pair.effect();
+                float probability = pair.probability();
                 int newDuration = Math.max(1, effect.getDuration() / totalEats);
                 StatusEffectInstance newEffect = new StatusEffectInstance(
                         effect.getEffectType(),

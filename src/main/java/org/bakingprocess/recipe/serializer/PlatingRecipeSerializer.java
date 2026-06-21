@@ -1,20 +1,19 @@
 package org.bakingprocess.recipe.serializer;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.item.Item;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.JsonHelper;
 import org.bakingprocess.recipe.PlatingRecipe;
 import org.twcore.api.process.PlayerAction;
 import org.twcore.content.Content;
 import org.twcore.registry.TWRegistries;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -47,80 +46,80 @@ import java.util.List;
  */
 public class PlatingRecipeSerializer implements RecipeSerializer<PlatingRecipe> {
 
-    @Override
-    public PlatingRecipe read(Identifier id, JsonObject json) {
-        // 1. 读取容器物品
-        String containerId = JsonHelper.getString(json, "container");
-        Item container = Registries.ITEM.getOrEmpty(new Identifier(containerId))
-                .orElseThrow(() -> new JsonParseException("Unknown container item: " + containerId));
+    /** PlayerAction 列表的 Codec：字符串列表转换 */
+    private static final Codec<List<PlayerAction>> ACTIONS_CODEC =
+            Codec.STRING.listOf().xmap(
+                    strings -> strings.stream().map(PlayerAction::fromString).toList(),
+                    actions -> actions.stream().map(PlayerAction::toString).toList()
+            );
 
-        // 2. 读取操作列表
-        if (!json.has("actions")) {
-            throw new JsonParseException("The plating recipe must contain an 'actions' field");
-        }
+    /** Container (Item) 的 Codec：从标识符字符串加载 */
+    private static final Codec<Item> CONTAINER_CODEC =
+            Identifier.CODEC.xmap(
+                    id -> Registries.ITEM.getOrEmpty(id)
+                            .orElseThrow(() -> new IllegalArgumentException("Unknown container item: " + id)),
+                    item -> Registries.ITEM.getId(item)
+            );
 
-        List<PlayerAction> actions = new ArrayList<>();
-        for (JsonElement element : JsonHelper.getArray(json, "actions")) {
-            String actionStr = element.getAsString();
-            PlayerAction action = PlayerAction.fromString(actionStr);
-            actions.add(action);
-        }
+    /** Output (Content/DishesContent) 的 Codec */
+    private static final Codec<Content> OUTPUT_CODEC =
+            Identifier.CODEC.xmap(
+                    id -> {
+                        Content content = TWRegistries.CONTENT.get(id);
+                        if (content == null) {
+                            throw new IllegalArgumentException("Unknown content: " + id);
+                        }
+                        return content;
+                    },
+                    content -> TWRegistries.CONTENT.getId(content)
+            );
 
-        // 3. 读取输出结果
-        String resultId = JsonHelper.getString(json, "result");
-        Identifier result = Identifier.tryParse(resultId);
-        if (result == null) {
-            throw new JsonParseException("Invalid result ID: " + resultId);
-        }
+    public static final MapCodec<PlatingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(
+                    CONTAINER_CODEC.fieldOf("container").forGetter(PlatingRecipe::getContainer),
+                    ACTIONS_CODEC.fieldOf("actions").forGetter(PlatingRecipe::getActions),
+                    OUTPUT_CODEC.fieldOf("result").forGetter(PlatingRecipe::getDishes)
+            ).apply(instance, PlatingRecipe::new)
+    );
 
-        Content output = TWRegistries.CONTENT.get(result);
-        if (output == null) {
-            throw new JsonParseException("No content found: " + resultId);
-        }
+    public static final PacketCodec<RegistryByteBuf, PlatingRecipe> PACKET_CODEC =
+            PacketCodec.of(PlatingRecipeSerializer::encode, PlatingRecipeSerializer::decode);
 
-        // 4. 创建并返回配方对象
-        return new PlatingRecipe(id, container, actions, output);
-    }
-
-    @Override
-    public PlatingRecipe read(Identifier id, PacketByteBuf buf) {
-        // 1. 读取容器物品
-        Identifier containerId = buf.readIdentifier();
-        Item container = Registries.ITEM.getOrEmpty(containerId)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown container item: " + containerId));
-
-        // 2. 读取操作列表
-        int actionCount = buf.readVarInt();
-        List<PlayerAction> actions = new ArrayList<>(actionCount);
-        for (int i = 0; i < actionCount; i++) {
-            String actionStr = buf.readString();
-            PlayerAction action = PlayerAction.fromString(actionStr);
-            actions.add(action);
-        }
-
-        // 3. 读取输出结果
-        Content output = TWRegistries.CONTENT.get(buf.readIdentifier());
-        if (output == null) {
-            throw new IllegalArgumentException("No output found");
-        }
-
-        // 4. 创建并返回配方对象
-        return new PlatingRecipe(id, container, actions, output);
-    }
-
-    @Override
-    public void write(PacketByteBuf buf, PlatingRecipe recipe) {
-        // 1. 写入容器物品ID
+    private static void encode(PlatingRecipe recipe, RegistryByteBuf buf) {
         buf.writeIdentifier(Registries.ITEM.getId(recipe.getContainer()));
-
-        // 2. 写入操作列表
         List<PlayerAction> actions = recipe.getActions();
         buf.writeVarInt(actions.size());
         for (PlayerAction action : actions) {
             buf.writeString(action.toString());
         }
-
-        // 3. 写入输出内容ID
         buf.writeIdentifier(TWRegistries.CONTENT.getId(recipe.getDishes()));
+    }
+
+    private static PlatingRecipe decode(RegistryByteBuf buf) {
+        Identifier containerId = buf.readIdentifier();
+        Item container = Registries.ITEM.getOrEmpty(containerId)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown container item: " + containerId));
+        int actionCount = buf.readVarInt();
+        List<PlayerAction> actions = new java.util.ArrayList<>(actionCount);
+        for (int i = 0; i < actionCount; i++) {
+            actions.add(PlayerAction.fromString(buf.readString()));
+        }
+        Content output = TWRegistries.CONTENT.get(buf.readIdentifier());
+        if (output == null) {
+            throw new IllegalArgumentException("Unknown output content");
+        }
+        return new PlatingRecipe(container, actions, output);
+    }
+
+    // ---------- 接口实现 ----------
+
+    @Override
+    public MapCodec<PlatingRecipe> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public PacketCodec<RegistryByteBuf, PlatingRecipe> packetCodec() {
+        return PACKET_CODEC;
     }
 }

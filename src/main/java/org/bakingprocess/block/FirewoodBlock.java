@@ -81,12 +81,14 @@ public class FirewoodBlock extends FoodBlock {
      * 使用打火石点燃柴火堆
      */
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
+
         if (state.getBlock() instanceof FirewoodBlock firewoodBlock && player.getStackInHand(hand).getItem() == Items.FLINT_AND_STEEL){
             boolean bl = firewoodBlock.tryIgnite(state, world, pos, player);
             return bl? ActionResult.SUCCESS: ActionResult.PASS;
         }
-        return super.onUse(state, world, pos, player, hand, hit);
+        return super.onUse(state, world, pos, player, hit);
     }
 
     /**

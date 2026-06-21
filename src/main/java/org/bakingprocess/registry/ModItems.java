@@ -1,8 +1,8 @@
 package org.bakingprocess.registry;
 
 import net.minecraft.block.Block;
+import net.minecraft.component.type.FoodComponents;
 import net.minecraft.item.BlockItem;
-import net.minecraft.item.FoodComponents;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -105,7 +105,7 @@ public class ModItems {
         } else if (item instanceof HaveBlock haveBlock){
             haveBlock.appendBlocks(Item.BLOCK_ITEMS, item);
         }
-        return Registry.register(Registries.ITEM, new Identifier(BakingProcess.MOD_ID, name), item);
+        return Registry.register(Registries.ITEM, Identifier.of(BakingProcess.MOD_ID, name), item);
     }
 
     private static Item registerItem(Block block){

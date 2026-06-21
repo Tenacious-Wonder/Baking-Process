@@ -1,21 +1,18 @@
 package org.bakingprocess.recipe;
 
-import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.Recipe;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.recipe.input.RecipeInput;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.world.World;
 
-public abstract class SimpleCraftRecipe implements Recipe<Inventory> {
-    protected final Identifier id;
+public abstract class SimpleCraftRecipe implements Recipe<RecipeInput> {
     protected final Ingredient input;
     public final ItemStack output;
 
-    public SimpleCraftRecipe(Identifier id, Ingredient input, ItemStack output) {
-        this.id = id;
+    public SimpleCraftRecipe(Ingredient input, ItemStack output) {
         this.input = input;
         this.output = output;
     }
@@ -28,12 +25,12 @@ public abstract class SimpleCraftRecipe implements Recipe<Inventory> {
     }
 
     @Override
-    public boolean matches(Inventory inventory, World world) {
-        return this.input.test(inventory.getStack(0));
+    public boolean matches(RecipeInput inventory, World world) {
+        return this.input.test(inventory.getStackInSlot(0));
     }
 
     @Override
-    public ItemStack craft(Inventory inventory, DynamicRegistryManager registryManager) {
+    public ItemStack craft(RecipeInput inventory, RegistryWrapper.WrapperLookup registryManager) {
         return this.output.copy();
     }
 
@@ -47,12 +44,7 @@ public abstract class SimpleCraftRecipe implements Recipe<Inventory> {
     }
 
     @Override
-    public ItemStack getOutput(DynamicRegistryManager registryManager) {
+    public ItemStack getResult(RegistryWrapper.WrapperLookup registryManager) {
         return this.output;
-    }
-
-    @Override
-    public Identifier getId() {
-        return this.id;
     }
 }

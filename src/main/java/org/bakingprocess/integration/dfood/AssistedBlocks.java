@@ -4,7 +4,7 @@ import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.MapColor;
 import net.minecraft.block.piston.PistonBehavior;
-import net.minecraft.item.FoodComponents;
+import net.minecraft.component.type.FoodComponents;
 import net.minecraft.potion.Potions;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -77,7 +77,7 @@ public class AssistedBlocks {
         IntPropertyManager.preCache("number_of_use", maxUse);
         Block block = blockCreator.apply(settings, maxUse);
         assistedBlocks.add(block);
-        return Registry.register(Registries.BLOCK, new Identifier(BakingProcess.MOD_ID, name), block);
+        return Registry.register(Registries.BLOCK, Identifier.of(BakingProcess.MOD_ID, name), block);
     }
 
     public static void registerAssistedBlocks() {}

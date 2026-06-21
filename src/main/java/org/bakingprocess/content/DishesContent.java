@@ -1,6 +1,6 @@
 package org.bakingprocess.content;
 
-import net.minecraft.item.FoodComponent;
+import net.minecraft.component.type.FoodComponent;
 import org.jetbrains.annotations.NotNull;
 import org.twcore.content.FoodContent;
 
@@ -10,7 +10,7 @@ public class DishesContent extends FoodContent {
      * 此时玩家不能食用该菜肴。
      */
     public static final FoodComponent RAW_DISHES = new FoodComponent.Builder()
-            .hunger(0).saturationModifier(0).build();
+            .nutrition(0).saturationModifier(0).build();
 
     protected final int eatCount;
 

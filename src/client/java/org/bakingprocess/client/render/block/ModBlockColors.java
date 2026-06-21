@@ -74,10 +74,8 @@ public class ModBlockColors {
     }
 
     private static int getDirectFlourSackColor(FlourSackBlockEntity flourSackBlockEntity, int tintIndex) {
-        int sackCount = flourSackBlockEntity.getNbtCount();
-
         // 根据tintIndex获取对应位置的粉尘颜色
-        if (tintIndex >= 0 && tintIndex < sackCount) {
+        if (tintIndex >= 0) {
             return flourSackBlockEntity.getFlourColor(tintIndex);
         }
 

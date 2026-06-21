@@ -1,13 +1,12 @@
 package org.bakingprocess.recipe;
 
-import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.Recipe;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.recipe.RecipeType;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.recipe.input.RecipeInput;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.world.World;
 import org.bakingprocess.registry.ModRecipeSerializers;
@@ -18,17 +17,15 @@ import java.util.Map;
 /**
  * 支持多步骤切割的切菜配方
  */
-public class CutRecipe implements Recipe<Inventory> {
-    private final Identifier id;
+public class CutRecipe implements Recipe<RecipeInput> {
     private final Ingredient input;
-    private final int totalCuts; // 总共需要切的次数
-    private final Map<Integer, DefaultedList<ItemStack>> cutStateMap; // 第几刀对应的库存状态
-    private final DefaultedList<ItemStack> defaultState; // 默认库存状态（5个槽位）
+    private final int totalCuts;
+    private final Map<Integer, DefaultedList<ItemStack>> cutStateMap;
+    private final DefaultedList<ItemStack> defaultState;
 
-    public CutRecipe(Identifier id, Ingredient input, int totalCuts,
+    public CutRecipe(Ingredient input, int totalCuts,
                      Map<Integer, DefaultedList<ItemStack>> cutStateMap,
                      DefaultedList<ItemStack> defaultState) {
-        this.id = id;
         this.input = input;
         this.totalCuts = totalCuts;
         this.cutStateMap = cutStateMap;
@@ -36,14 +33,13 @@ public class CutRecipe implements Recipe<Inventory> {
     }
 
     @Override
-    public boolean matches(Inventory inventory, World world) {
+    public boolean matches(RecipeInput inventory, World world) {
         // 只检查主槽位（索引0）
-        return input.test(inventory.getStack(0));
+        return input.test(inventory.getStackInSlot(0));
     }
 
     @Override
-    public ItemStack craft(Inventory inventory, DynamicRegistryManager registryManager) {
-        // 返回最后一刀时的库存状态第一个物品
+    public ItemStack craft(RecipeInput input, RegistryWrapper.WrapperLookup registryManager) {
         DefaultedList<ItemStack> finalState = getCutState(totalCuts);
         if (!finalState.isEmpty() && !finalState.get(0).isEmpty()) {
             return finalState.get(0).copy();
@@ -57,8 +53,7 @@ public class CutRecipe implements Recipe<Inventory> {
     }
 
     @Override
-    public ItemStack getOutput(DynamicRegistryManager registryManager) {
-        // 返回最后一刀时的库存状态第一个物品
+    public ItemStack getResult(RegistryWrapper.WrapperLookup registryManager) {
         DefaultedList<ItemStack> finalState = getCutState(totalCuts);
         if (!finalState.isEmpty() && !finalState.get(0).isEmpty()) {
             return finalState.get(0).copy();
@@ -67,17 +62,11 @@ public class CutRecipe implements Recipe<Inventory> {
     }
 
     public ItemStack getOutput() {
-        // 返回最后一刀时的库存状态第一个物品
         DefaultedList<ItemStack> finalState = getCutState(totalCuts);
         if (!finalState.isEmpty() && !finalState.get(0).isEmpty()) {
             return finalState.get(0).copy();
         }
         return ItemStack.EMPTY;
-    }
-
-    @Override
-    public Identifier getId() {
-        return id;
     }
 
     @Override

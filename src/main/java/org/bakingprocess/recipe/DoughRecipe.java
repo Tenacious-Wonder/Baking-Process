@@ -5,8 +5,7 @@ import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.Recipe;
 import net.minecraft.recipe.RecipeSerializer;
 import net.minecraft.recipe.RecipeType;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.world.World;
 import org.bakingprocess.block.process.KneadingProcess;
 import org.bakingprocess.item.FlourItem;
@@ -20,7 +19,6 @@ import java.util.*;
  * 面团配方
  */
 public class DoughRecipe implements Recipe<KneadingProcess<?>> {
-    private final Identifier id;
     private final ItemStack output;
 
     // 使用Map来统计每种面粉的数量
@@ -32,11 +30,10 @@ public class DoughRecipe implements Recipe<KneadingProcess<?>> {
     // 额外物品要求：物品 -> 数量
     private final Map<Ingredient, Integer> extraRequirements;
 
-    public DoughRecipe(Identifier id, ItemStack output,
+    public DoughRecipe(ItemStack output,
                        Map<FlourItem.FlourType, Integer> flourRequirements,
                        Map<Content, Integer> liquidRequirements,
                        Map<Ingredient, Integer> extraRequirements) {
-        this.id = id;
         this.output = output;
         this.flourRequirements = flourRequirements;
         this.liquidRequirements = liquidRequirements;
@@ -132,7 +129,7 @@ public class DoughRecipe implements Recipe<KneadingProcess<?>> {
     }
 
     @Override
-    public ItemStack craft(KneadingProcess<?> inventory, DynamicRegistryManager registryManager) {
+    public ItemStack craft(KneadingProcess<?> inventory, RegistryWrapper.WrapperLookup registryManager) {
         return output.copy();
     }
 
@@ -142,13 +139,8 @@ public class DoughRecipe implements Recipe<KneadingProcess<?>> {
     }
 
     @Override
-    public ItemStack getOutput(DynamicRegistryManager registryManager) {
+    public ItemStack getResult(RegistryWrapper.WrapperLookup registryManager) {
         return output;
-    }
-
-    @Override
-    public Identifier getId() {
-        return id;
     }
 
     @Override
@@ -172,5 +164,9 @@ public class DoughRecipe implements Recipe<KneadingProcess<?>> {
 
     public Map<Ingredient, Integer> getExtraRequirements() {
         return Collections.unmodifiableMap(extraRequirements);
+    }
+
+    public ItemStack getOutput() {
+        return output;
     }
 }

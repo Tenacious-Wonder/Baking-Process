@@ -3,6 +3,7 @@ package org.bakingprocess.block.process;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.recipe.RecipeEntry;
 import net.minecraft.recipe.RecipeManager;
 import net.minecraft.util.ActionResult;
 import net.minecraft.world.World;
@@ -42,11 +43,11 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
     public static final String STEP_COMPLETE = "complete";
 
     /** 当前步骤的候选配方列表 */
-    private final List<PlatingRecipe> candidateRecipes = new ArrayList<>();
+    private final List<RecipeEntry<PlatingRecipe>> candidateRecipes = new ArrayList<>();
 
     /** 当前完全匹配的配方（如果存在） */
     @Nullable
-    private PlatingRecipe matchedRecipe = null;
+    private RecipeEntry<PlatingRecipe> matchedRecipe = null;
 
     /** 标志：是否已初始化候选配方列表 */
     private boolean hasInitializedCandidates = false;
@@ -130,7 +131,7 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
                 }
 
                 // 使用预期操作过滤候选列表
-                List<PlatingRecipe> matchingRecipes = filterCandidatesByNextAction(
+                List<RecipeEntry<PlatingRecipe>> matchingRecipes = filterCandidatesByNextAction(
                         expectedAction, performedActions
                 );
 
@@ -218,7 +219,7 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
         isMatchingRecipes = true;
         try {
             RecipeManager recipeManager = world.getRecipeManager();
-            List<PlatingRecipe> allRecipes = recipeManager.listAllOfType(ModRecipeTypes.PLATING);
+            List<RecipeEntry<PlatingRecipe>> allRecipes = recipeManager.listAllOfType(ModRecipeTypes.PLATING);
 
             if (allRecipes.isEmpty()) {
                 return false;
@@ -239,9 +240,9 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
                 return false;
             }
 
-            List<PlatingRecipe> candidates = allRecipes.stream()
-                    .filter(recipe -> recipe.getContainer() == containerType)
-                    .filter(recipe -> recipe.matchesPrefix(tempMatchingList))
+            List<RecipeEntry<PlatingRecipe>> candidates = allRecipes.stream()
+                    .filter(recipe -> recipe.value().getContainer() == containerType)
+                    .filter(recipe -> recipe.value().matchesPrefix(tempMatchingList))
                     .toList();
 
             if (candidates.isEmpty()) {
@@ -271,21 +272,21 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
      * @param performedActions 已执行的操作列表
      * @return 过滤后的候选配方列表，只包含下一步匹配的配方
      */
-    private List<PlatingRecipe> filterCandidatesByNextAction(PlayerAction nextAction, List<PlayerAction> performedActions) {
+    private List<RecipeEntry<PlatingRecipe>> filterCandidatesByNextAction(PlayerAction nextAction, List<PlayerAction> performedActions) {
         return candidateRecipes.stream()
                 .filter(recipe -> {
                     // 如果已执行操作数量 >= 配方操作数量，不是有效候选
-                    if (performedActions.size() >= recipe.getActionCount()) {
+                    if (performedActions.size() >= recipe.value().getActionCount()) {
                         return false;
                     }
 
                     // 检查已执行操作是否是配方的有效前缀
-                    if (!recipe.matchesPrefix(performedActions)) {
+                    if (!recipe.value().matchesPrefix(performedActions)) {
                         return false;
                     }
 
                     // 检查下一步是否匹配
-                    PlayerAction nextRecipeAction = recipe.getNextAction(performedActions.size());
+                    PlayerAction nextRecipeAction = recipe.value().getNextAction(performedActions.size());
                     return nextRecipeAction != null && nextAction.matches(nextRecipeAction);
                 })
                 .collect(Collectors.toList());
@@ -296,7 +297,7 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
      */
     public void checkForExactMatch(PlatableBlockEntity plate, World world) {
         matchedRecipe = candidateRecipes.stream()
-                .filter(recipe -> recipe.matches(plate, world))
+                .filter(recipe -> recipe.value().matches(plate, world))
                 .findFirst()
                 .orElse(null);
     }
@@ -368,7 +369,7 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
     /**
      * 获取当前匹配的配方。
      */
-    public @Nullable PlatingRecipe getMatchedRecipe() {
+    public @Nullable RecipeEntry<PlatingRecipe> getMatchedRecipe() {
         return matchedRecipe;
     }
 
@@ -395,9 +396,9 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
 
         // 匹配的配方信息
         if (matchedRecipe != null) {
-            info.append("完全匹配的配方: ").append(matchedRecipe.getId().getPath()).append("\n");
-            info.append("配方操作数: ").append(matchedRecipe.getActionCount()).append("\n");
-            info.append("输出菜肴: ").append(matchedRecipe.getDishes()).append("\n");
+            info.append("完全匹配的配方: ").append(matchedRecipe.id().getPath()).append("\n");
+            info.append("配方操作数: ").append(matchedRecipe.value().getActionCount()).append("\n");
+            info.append("输出菜肴: ").append(matchedRecipe.value().getDishes()).append("\n");
         } else {
             info.append("完全匹配的配方: <无>\n");
         }
@@ -413,10 +414,10 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
             info.append("候选配方列表:\n");
             int limit = Math.min(candidateRecipes.size(), 3);
             for (int i = 0; i < limit; i++) {
-                PlatingRecipe recipe = candidateRecipes.get(i);
+                RecipeEntry<PlatingRecipe> recipe = candidateRecipes.get(i);
                 info.append("  ").append(i + 1).append(". ")
-                        .append(recipe.getId().getPath())
-                        .append(" (操作: ").append(recipe.getActionCount()).append(")\n");
+                        .append(recipe.id().getPath())
+                        .append(" (操作: ").append(recipe.value().getActionCount()).append(")\n");
             }
             if (candidateRecipes.size() > limit) {
                 info.append("  ... 还有").append(candidateRecipes.size() - limit).append("个配方未显示\n");

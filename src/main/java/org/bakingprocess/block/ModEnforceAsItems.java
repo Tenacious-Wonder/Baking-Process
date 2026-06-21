@@ -9,6 +9,6 @@ public class ModEnforceAsItems {
     public static final FoodBlock.EnforceAsItem HARD_BREAD_BOAT = createAsItem("hard_bread_boat");
 
     private static FoodBlock.EnforceAsItem createAsItem(String item){
-        return () -> Registries.ITEM.get(new Identifier(BakingProcess.MOD_ID, item));
+        return () -> Registries.ITEM.get(Identifier.of(BakingProcess.MOD_ID, item));
     }
 }

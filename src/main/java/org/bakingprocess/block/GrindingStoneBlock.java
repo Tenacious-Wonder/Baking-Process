@@ -1,5 +1,6 @@
 package org.bakingprocess.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityTicker;
@@ -37,11 +38,17 @@ public class GrindingStoneBlock extends BlockWithEntity {
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
     protected static final VoxelShape TOP = Block.createCuboidShape(0.0,0.0,0.0,16.0,5.0,16.0);
     protected static final VoxelShape BOTTOM = Block.createCuboidShape(1.0,5.0,1.0,15.0,14.0,15.0);
+    public static final MapCodec<GrindingStoneBlock> CODEC = createCodec(GrindingStoneBlock::new);
 
     public GrindingStoneBlock(Settings settings) {
         super(settings);
         this.setDefaultState(this.getStateManager().getDefaultState()
                 .with(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected MapCodec<? extends BlockWithEntity> getCodec() {
+        return CODEC;
     }
 
     @Override
@@ -61,11 +68,12 @@ public class GrindingStoneBlock extends BlockWithEntity {
 
     @Override
     public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return world.isClient ? null : checkType(type, (BlockEntityType<? extends GrindingStoneBlockEntity>) ModBlockEntityTypes.GRINDING_STONE, GrindingStoneBlockEntity::tick);
+        return validateTicker(type, ModBlockEntityTypes.GRINDING_STONE, GrindingStoneBlockEntity::tick);
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
         ItemStack handStack = player.getStackInHand(hand);
         if (world.isClient) {
             return ActionResult.SUCCESS;

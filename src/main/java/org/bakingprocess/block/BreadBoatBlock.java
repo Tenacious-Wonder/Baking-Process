@@ -4,6 +4,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.loot.context.LootContextParameterSet;
@@ -47,7 +49,8 @@ public class BreadBoatBlock extends SimpleFoodBlock {
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
         // 如果玩家可以吃东西，尝试喝汤
         if (player.canConsume(false)) {
             return tryDrinkSoup(world, pos, state, player);
@@ -55,7 +58,7 @@ public class BreadBoatBlock extends SimpleFoodBlock {
 
         // 如果还没被食用，执行父类逻辑
         if (state.get(BITES) == 0) {
-            return super.onUse(state, world, pos, player, hand, hit);
+            return super.onUse(state, world, pos, player, hit);
         }
 
         return ActionResult.PASS;
@@ -76,7 +79,7 @@ public class BreadBoatBlock extends SimpleFoodBlock {
     @Nullable
     protected static SimpleFoodComponent getFoodComponent(BlockState state) {
         BreadBoatContainer.BreadBoatSoupType soupType = state.get(SOUP_TYPE);
-        FoodComponent containerFood = state.getBlock().asItem().getFoodComponent();
+        FoodComponent containerFood = state.getBlock().asItem().getComponents().get(DataComponentTypes.FOOD);
         FoodComponent soupFood = soupType.getFoodComponent();
 
         if (containerFood == null) {
@@ -144,7 +147,7 @@ public class BreadBoatBlock extends SimpleFoodBlock {
     }
 
     @Override
-    public void onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
+    public BlockState onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
         int currentBites = state.get(BITES);
         SimpleFoodComponent totalFood = getFoodComponent(state);
 
@@ -160,7 +163,7 @@ public class BreadBoatBlock extends SimpleFoodBlock {
             world.emitGameEvent(player, GameEvent.EAT, pos);
         }
 
-        super.onBreak(world, pos, state, player);
+        return super.onBreak(world, pos, state, player);
     }
 
     @Override

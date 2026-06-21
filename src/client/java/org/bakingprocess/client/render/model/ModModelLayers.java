@@ -20,7 +20,7 @@ public class ModModelLayers {
     }
 
     private static EntityModelLayer create(String id, String layer) {
-        return new EntityModelLayer(new Identifier(BakingProcess.MOD_ID, id), layer);
+        return new EntityModelLayer(Identifier.of(BakingProcess.MOD_ID, id), layer);
     }
 
     public static void register() {

@@ -74,7 +74,7 @@ public class ModBlockEntityTypes {
     );
 
     private static <T extends BlockEntity> BlockEntityType<T> create(String id, BlockEntityType.Builder<T> builder) {
-        return Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(BakingProcess.MOD_ID, id), builder.build(null));
+        return Registry.register(Registries.BLOCK_ENTITY_TYPE, Identifier.of(BakingProcess.MOD_ID, id), builder.build(null));
     }
 
     public static void registerAll() {}

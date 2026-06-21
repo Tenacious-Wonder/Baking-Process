@@ -1,5 +1,6 @@
 package org.bakingprocess.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityTicker;
@@ -48,6 +49,7 @@ import java.util.List;
 public class CombustionFirewoodBlock extends BlockWithEntity {
     public static final DirectionProperty HORIZONTAL_FACING = Properties.HORIZONTAL_FACING;
     public static final EnumProperty<CombustionState> COMBUSTION_STATE = EnumProperty.of("combustion_state", CombustionState.class);
+    public static final MapCodec<CombustionFirewoodBlock> CODEC = createCodec(CombustionFirewoodBlock::new);
 
     public CombustionFirewoodBlock(Settings settings) {
         super(settings);
@@ -56,12 +58,18 @@ public class CombustionFirewoodBlock extends BlockWithEntity {
     }
 
     @Override
+    protected MapCodec<? extends BlockWithEntity> getCodec() {
+        return CODEC;
+    }
+
+    @Override
     public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         return FirewoodBlock.SHAPE;
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
         // 检查方块是否已完全熄灭
         if (isCompletelyExtinguished(world, pos, state)) {
             // 客户端只返回成功，服务端执行实际破坏逻辑
@@ -198,7 +206,7 @@ public class CombustionFirewoodBlock extends BlockWithEntity {
     public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
         CombustionState currentState = state.get(COMBUSTION_STATE);
 
-        if (currentState.isBurning() && entity instanceof LivingEntity && !EnchantmentHelper.hasFrostWalker((LivingEntity)entity)) {
+        if (currentState.isBurning() && entity instanceof LivingEntity) {
             entity.damage(world.getDamageSources().inFire(), 1);
         }
 
@@ -238,7 +246,7 @@ public class CombustionFirewoodBlock extends BlockWithEntity {
 
     @Override
     public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return world.isClient ? null : checkType(type, ModBlockEntityTypes.COMBUSTION_FIREWOOD, CombustionFirewoodBlockEntity::tick);
+        return validateTicker(type, ModBlockEntityTypes.COMBUSTION_FIREWOOD, CombustionFirewoodBlockEntity::tick);
     }
 
     /**

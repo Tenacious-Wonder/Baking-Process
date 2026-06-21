@@ -5,8 +5,10 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.pattern.BlockPattern;
 import net.minecraft.block.pattern.CachedBlockPosition;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.recipe.input.RecipeInput;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
@@ -191,5 +193,25 @@ public class BakingProcessUtils {
         });
 
         return result[0];
+    }
+
+    /**
+     * 直接将库存转为配方输入。
+     *
+     * @param inventory 库存
+     * @return 对应的配方输入
+     */
+    public static RecipeInput createRecipeInput(Inventory inventory) {
+        return new RecipeInput() {
+            @Override
+            public ItemStack getStackInSlot(int slot) {
+                return inventory.getStack(slot);
+            }
+
+            @Override
+            public int getSize() {
+                return inventory.size();
+            }
+        };
     }
 }

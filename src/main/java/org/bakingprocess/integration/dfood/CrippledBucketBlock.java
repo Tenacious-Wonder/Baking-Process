@@ -4,11 +4,13 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ShapeContext;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.PotionContentsComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionUtil;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.DirectionProperty;
@@ -38,9 +40,9 @@ public class CrippledBucketBlock extends CrippledBlock {
      * 为null时表示奶桶。
      */
     @Nullable
-    private final Potion potionType;
+    private final RegistryEntry<Potion> potionType;
 
-    public CrippledBucketBlock(Settings settings, int maxUse, Block baseBlock, @Nullable Potion potionType) {
+    public CrippledBucketBlock(Settings settings, int maxUse, Block baseBlock, @Nullable RegistryEntry<Potion> potionType) {
         super(settings, maxUse, baseBlock, new ItemStack(Items.BUCKET));
         this.potionType = potionType;
     }
@@ -63,9 +65,12 @@ public class CrippledBucketBlock extends CrippledBlock {
             if (!player.isCreative()) {
                 handStack.decrement(1);
             }
-            ItemStack waterBottle = PotionUtil.setPotion(new ItemStack(Items.POTION), this.potionType);
+            ItemStack waterBottle = new ItemStack(Items.POTION);
+
             if (this.potionType == null) {
                 waterBottle = new ItemStack(ModItems.MILK_POTION);
+            } else {
+                waterBottle.set(DataComponentTypes.POTION_CONTENTS, new PotionContentsComponent(potionType));
             }
             if (!player.giveItemStack(waterBottle)) {
                 player.dropItem(waterBottle, false);

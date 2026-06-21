@@ -1,5 +1,7 @@
 package org.bakingprocess.block.process;
 
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
@@ -7,7 +9,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.SwordItem;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.recipe.Recipe;
+import net.minecraft.recipe.RecipeEntry;
+import net.minecraft.recipe.input.RecipeInput;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
@@ -18,6 +24,7 @@ import org.bakingprocess.recipe.CutRecipe;
 import org.bakingprocess.registry.ModItems;
 import org.bakingprocess.registry.ModRecipeTypes;
 import org.bakingprocess.registry.ModSounds;
+import org.bakingprocess.util.BakingProcessUtils;
 import org.twcore.api.block.UpPlaceBlockEntity;
 import org.twcore.api.process.AbstractProcess;
 import org.twcore.process.step.Step;
@@ -68,7 +75,7 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
     public static final String STEP_COOKED_SALMON_7 = "cut_cooked_salmon_7";
 
     /** 当前活跃的切割配方 */
-    private CutRecipe currentRecipe;
+    private RecipeEntry<CutRecipe> currentRecipe;
     /** 当前已完成的切割次数（从0开始） */
     private int currentCut;
     /** 配方要求的总切割次数 */
@@ -279,7 +286,7 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
     private void consumeToolDurability(StepExecutionContext<T> context) {
         ItemStack tool = context.getHeldItemStack();
         if (!context.isCreateMode() && tool.isDamageable()) {
-            tool.damage(1, context.player(), p -> p.sendToolBreakStatus(context.hand()));
+            tool.damage(1, context.player(), LivingEntity.getSlotForHand(context.hand()));
         }
     }
 
@@ -292,7 +299,7 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
     private void updateInventory(Inventory inventory, int cutIndex) {
         if (currentRecipe == null || inventory == null) return;
 
-        DefaultedList<ItemStack> state = currentRecipe.getCutState(cutIndex);
+        DefaultedList<ItemStack> state = currentRecipe.value().getCutState(cutIndex);
         int slots = Math.min(state.size(), 5);
 
         for (int i = 0; i < slots; i++) {
@@ -350,15 +357,16 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
     protected void onStart(World world, T blockEntity) {
         currentCut = 0;
         inputStack = blockEntity.getStack(0);
+        RecipeInput input = BakingProcessUtils.createRecipeInput(blockEntity);
 
-        Optional<CutRecipe> recipe = world.getRecipeManager()
-                .getFirstMatch(ModRecipeTypes.CUT, blockEntity, world);
+        Optional<RecipeEntry<CutRecipe>> recipe = world.getRecipeManager()
+                .getFirstMatch(ModRecipeTypes.CUT, input, world);
 
         if (recipe.isPresent()) {
             blockEntity.clear();
             currentRecipe = recipe.get();
-            savedRecipeId = currentRecipe.getId().toString();
-            totalCuts = currentRecipe.getTotalCuts();
+            savedRecipeId = currentRecipe.id().toString();
+            totalCuts = currentRecipe.value().getTotalCuts();
         }
     }
 
@@ -388,34 +396,35 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
     // ============ NBT持久化 ============
 
     @Override
-    public void writeToNbt(NbtCompound nbt) {
-        super.writeToNbt(nbt);
+    public void writeToNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeToNbt(nbt, registryLookup);
 
         nbt.putInt("CurrentCut", currentCut);
         nbt.putInt("TotalCuts", totalCuts);
 
         if (!inputStack.isEmpty()) {
             NbtCompound inputNbt = new NbtCompound();
-            inputStack.writeNbt(inputNbt);
+            ItemStack.CODEC.decode(registryLookup.getOps(NbtOps.INSTANCE), inputNbt);
             nbt.put("InputItem", inputNbt);
         }
 
         if (currentRecipe != null) {
-            nbt.putString("RecipeId", currentRecipe.getId().toString());
+            nbt.putString("RecipeId", currentRecipe.id().toString());
         } else {
             nbt.putString("RecipeId", savedRecipeId);
         }
     }
 
     @Override
-    public void readFromNbt(NbtCompound nbt) {
-        super.readFromNbt(nbt);
+    public void readFromNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readFromNbt(nbt, registryLookup);
 
         currentCut = nbt.getInt("CurrentCut");
         totalCuts = nbt.getInt("TotalCuts");
 
         if (nbt.contains("InputItem")) {
-            inputStack = ItemStack.fromNbt(nbt.getCompound("InputItem"));
+            Optional<ItemStack> result = ItemStack.fromNbt(registryLookup, nbt.getCompound("InputItem"));
+            inputStack = result.orElseThrow();
         }
 
         if (nbt.contains("RecipeId")) {
@@ -430,7 +439,7 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
      *
      * @return 当前配方，如果没有则返回null
      */
-    public CutRecipe getCurrentRecipe() {
+    public RecipeEntry<CutRecipe> getCurrentRecipe() {
         return currentRecipe;
     }
 
@@ -450,12 +459,12 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
      *
      * @param recipe 切割配方
      */
-    public void setCurrentRecipe(CutRecipe recipe) {
+    public void setCurrentRecipe(RecipeEntry<CutRecipe> recipe) {
         this.currentRecipe = recipe;
 
         if (recipe != null) {
-            this.totalCuts = recipe.getTotalCuts();
-            this.savedRecipeId = recipe.getId().toString();
+            this.totalCuts = recipe.value().getTotalCuts();
+            this.savedRecipeId = recipe.id().toString();
         } else {
             this.totalCuts = 0;
             this.savedRecipeId = "";
@@ -484,11 +493,11 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
         }
 
         try {
-            Identifier id = new Identifier(recipeId);
-            Optional<? extends Recipe<?>> recipe = world.getRecipeManager().get(id);
+            Identifier id = Identifier.of(recipeId);
+            Optional<RecipeEntry<?>> recipe = world.getRecipeManager().get(id);
 
-            if (recipe.isPresent() && recipe.get() instanceof CutRecipe cutRecipe) {
-                setCurrentRecipe(cutRecipe);
+            if (recipe.isPresent() && recipe.get().value() instanceof CutRecipe) {
+                setCurrentRecipe((RecipeEntry<CutRecipe>) recipe.get());
             }
         } catch (Exception e) {
             BakingProcess.LOGGER.warn("Ineffective Recipe:{}", recipeId);
@@ -505,7 +514,7 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
 
         // 配方信息
         if (currentRecipe != null) {
-            info.append("当前配方: ").append(currentRecipe.getId().getPath()).append("\n");
+            info.append("当前配方: ").append(currentRecipe.id().getPath()).append("\n");
             info.append("配方步骤数: ").append(totalCuts).append("\n");
         } else {
             info.append("当前配方: <无>\n");

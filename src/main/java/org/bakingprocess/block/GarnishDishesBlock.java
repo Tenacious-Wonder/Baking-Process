@@ -1,5 +1,6 @@
 package org.bakingprocess.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.inventory.DoubleInventory;
@@ -29,6 +30,7 @@ public class GarnishDishesBlock extends UpPlaceBlock {
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
     public static final EnumProperty<DishesType> TYPE = EnumProperty.of("type", DishesType.class);
     private static final VoxelShape BASE_SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 1.5, 16.0);
+    public static final MapCodec<GarnishDishesBlock> CODEC = createCodec(GarnishDishesBlock::new);
 
     private static final DoubleBlockProperties.PropertyRetriever<DishesBlockEntity, Optional<Inventory>> INVENTORY_RETRIEVER =
             new DoubleBlockProperties.PropertyRetriever<>() {
@@ -53,6 +55,11 @@ public class GarnishDishesBlock extends UpPlaceBlock {
         this.setDefaultState(this.getDefaultState()
                 .with(FACING, Direction.NORTH)
                 .with(TYPE, DishesType.SINGLE));
+    }
+
+    @Override
+    protected MapCodec<? extends BlockWithEntity> getCodec() {
+        return CODEC;
     }
 
     @Override

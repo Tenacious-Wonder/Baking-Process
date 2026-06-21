@@ -1,5 +1,6 @@
 package org.bakingprocess.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.LivingEntity;
@@ -33,13 +34,20 @@ public class MoldBlock extends BlockWithEntity {
     public static final VoxelShape CAKE_EMBRYO_MOLD_SHAPE = Block.createCuboidShape(0, 0, 0, 16, 9, 16);
     public static final VoxelShape TOAST_EMBRYO_MOLD_SHAPE_X = Block.createCuboidShape(3, 0, 0, 13, 8, 16);
     public static final VoxelShape TOAST_EMBRYO_MOLD_SHAPE_Z = Block.createCuboidShape(0, 0, 3, 16, 8, 13);
+    public static final MapCodec<MoldBlock> CODEC = createCodec(MoldBlock::new);
 
     public MoldBlock(Settings settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    protected MapCodec<? extends BlockWithEntity> getCodec() {
+        return CODEC;
+    }
+
+    @Override
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
         BlockEntity entity = world.getBlockEntity(pos);
         if (!(entity instanceof MoldBlockEntity moldBlockEntity)) {
             return ActionResult.PASS;

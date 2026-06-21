@@ -269,7 +269,7 @@ public class PlatingModelManager {
 
         // 生成完整的模型标识符
         String path = pathBuilder.toString();
-        return new Identifier(BakingProcess.MOD_ID, path);
+        return Identifier.of(BakingProcess.MOD_ID, path);
     }
 
     /**

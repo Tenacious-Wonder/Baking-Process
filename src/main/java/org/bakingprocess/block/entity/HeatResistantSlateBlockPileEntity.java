@@ -8,7 +8,7 @@ import net.minecraft.block.ShapeContext;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.pattern.BlockPattern;
 import net.minecraft.block.pattern.CachedBlockPosition;
-import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.SidedInventory;
@@ -20,6 +20,8 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.recipe.*;
+import net.minecraft.recipe.input.RecipeInput;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
@@ -74,9 +76,9 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
     protected int bakingTimeTotal;
 
     protected final Object2IntOpenHashMap<Identifier> recipesUsed = new Object2IntOpenHashMap<>();
-    protected final RecipeManager.MatchGetter<Inventory, ? extends StoveRecipe> matchGetter;
+    protected final RecipeManager.MatchGetter<RecipeInput, StoveRecipe> matchGetter;
     @Nullable
-    protected Recipe<?> lastRecipe;
+    protected RecipeEntry<?> lastRecipe;
 
     public int age;
     protected int lastCheckTime = 0;
@@ -89,8 +91,8 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
     }
 
     @Override
-    public void writeNbt(NbtCompound nbt) {
-        super.writeNbt(nbt);
+    public void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeNbt(nbt, registryLookup);
 
         // 保存多方块引用信息
         if (cubeBlockPileRef != null && !cubeBlockPileRef.isDisposed()) {
@@ -119,8 +121,8 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
     }
 
     @Override
-    public void readNbt(NbtCompound nbt) {
-        super.readNbt(nbt);
+    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readNbt(nbt, registryLookup);
 
         // 保存nbt数据用于重建引用
         if (nbt.contains(PILE_REF_KEY)) {
@@ -191,7 +193,7 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
         }
 
         Inventory tempInventory = new SimpleInventory(stack);
-        return this.matchGetter.getFirstMatch(tempInventory, this.world).isPresent();
+        return this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(tempInventory), this.world).isPresent();
     }
 
     @Override
@@ -248,7 +250,7 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
         ItemStack handStack = player.getStackInHand(hand);
 
         if (handStack.getItem() instanceof ModSharpKitchenwareItem){
-            handStack.damage(1, player, e -> e.sendEquipmentBreakStatus(EquipmentSlot.MAINHAND));
+            handStack.damage(1, player, LivingEntity.getSlotForHand(hand));
         }
     }
 
@@ -559,7 +561,7 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
         }
 
         // 获取匹配的配方
-        StoveRecipe recipe = this.matchGetter.getFirstMatch(this, world).orElse(null);
+        RecipeEntry<StoveRecipe> recipe = this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(this), world).orElse(null);
         if (recipe == null) {
             resetBakingProgress();
             return;
@@ -567,7 +569,7 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
 
         // 初始化烘烤总时间
         if (bakingTimeTotal == 0) {
-            bakingTimeTotal = Math.max(recipe.getBakingTimeForInput(getStack(0).getCount()), MIN_BAKING_TIME);
+            bakingTimeTotal = Math.max(recipe.value().getBakingTimeForInput(getStack(0).getCount()), MIN_BAKING_TIME);
         }
 
         // 根据热量等级决定烘烤速度
@@ -622,9 +624,9 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
     /**
      * 完成烘烤，产出结果
      */
-    private void completeBaking(World world, StoveRecipe recipe) {
+    private void completeBaking(World world, RecipeEntry<StoveRecipe> recipe) {
         ItemStack inputStack = getStack(0);
-        ItemStack outputStack = recipe.craft(this, world.getRegistryManager());
+        ItemStack outputStack = recipe.value().craft(BakingProcessUtils.createRecipeInput(this), world.getRegistryManager());
 
         if (inputStack.isEmpty() || outputStack.isEmpty()) {
             resetBakingProgress();
@@ -635,7 +637,7 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
         setStack(0, outputStack);
 
         setLastRecipe(recipe);
-        recipesUsed.addTo(recipe.getId(), 1);
+        recipesUsed.addTo(recipe.id(), 1);
 
         resetBakingProgress();
         world.playSound(null, pos, SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE, SoundCategory.BLOCKS, 0.5f, 1.0f);
@@ -669,7 +671,7 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
             return false;
         }
 
-        StoveRecipe recipe = this.matchGetter.getFirstMatch(this, world).orElse(null);
+        RecipeEntry<StoveRecipe> recipe = this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(this), world).orElse(null);
         return recipe != null;
     }
 
@@ -701,9 +703,9 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
      */
     protected int getMaxInputCount(ItemStack stack){
         Inventory tempInventory = new SimpleInventory(stack);
-        Optional<? extends StoveRecipe> expectedRecipe = this.matchGetter.getFirstMatch(tempInventory, this.world);
+        Optional<RecipeEntry<StoveRecipe>> expectedRecipe = this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(tempInventory), this.world);
 
-        return expectedRecipe.map(StoveRecipe::getMaxInputCount).orElse(0);
+        return expectedRecipe.map(entry -> entry.value().getMaxInputCount()).orElse(0);
     }
 
     @Override
@@ -714,12 +716,12 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
     }
 
     @Override
-    public void setLastRecipe(@Nullable Recipe<?> recipe) {
+    public void setLastRecipe(@Nullable RecipeEntry<?> recipe) {
         this.lastRecipe = recipe;
     }
 
     @Override
-    public @Nullable Recipe<?> getLastRecipe() {
+    public @Nullable RecipeEntry<?> getLastRecipe() {
         return this.lastRecipe;
     }
 
@@ -835,8 +837,8 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
-        return this.createNbt();
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
+        return this.createNbt(registryLookup);
     }
 
     @Override

@@ -13,6 +13,6 @@ public class ItemTags {
     public static final TagKey<Item> FRUIT = of("fruit");
 
     private static TagKey<Item> of(String id) {
-        return TagKey.of(RegistryKeys.ITEM, new Identifier(BakingProcess.MOD_ID, id));
+        return TagKey.of(RegistryKeys.ITEM, Identifier.of(BakingProcess.MOD_ID, id));
     }
 }

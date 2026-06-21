@@ -14,7 +14,7 @@ import java.util.Optional;
 
 @Environment(EnvType.CLIENT)
 public class FlourSackTooltipComponent implements TooltipComponent {
-    private static final Identifier TEXTURE = new Identifier(BakingProcess.MOD_ID,"textures/gui/bundle.png");
+    private static final Identifier TEXTURE = Identifier.of(BakingProcess.MOD_ID,"textures/gui/bundle.png");
     private static final int SLOT_SIZE = 18;
     private static final int BORDER_SIZE = 1;
     private static final int TOTAL_SIZE = SLOT_SIZE + 2 * BORDER_SIZE; // 20x20

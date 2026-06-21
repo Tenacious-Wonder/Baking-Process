@@ -15,13 +15,13 @@ public class ModBiomeFeatures {
                 BiomeSelectors.foundInOverworld(),
                 GenerationStep.Feature.UNDERGROUND_ORES,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE,
-                        new Identifier(BakingProcess.MOD_ID, "ore_salt_middle"))
+                        Identifier.of(BakingProcess.MOD_ID, "ore_salt_middle"))
         );
         BiomeModifications.addFeature(
                 BiomeSelectors.foundInOverworld(),
                 GenerationStep.Feature.UNDERGROUND_ORES,
                 RegistryKey.of(RegistryKeys.PLACED_FEATURE,
-                        new Identifier(BakingProcess.MOD_ID, "ore_salt_upper"))
+                        Identifier.of(BakingProcess.MOD_ID, "ore_salt_upper"))
         );
     }
 }

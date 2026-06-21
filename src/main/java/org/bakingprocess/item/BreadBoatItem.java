@@ -2,10 +2,10 @@ package org.bakingprocess.item;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.component.type.FoodComponent;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.BlockItem;
-import net.minecraft.item.FoodComponent;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
@@ -92,7 +92,7 @@ public class BreadBoatItem extends BlockItem {
         // 如果容器中有汤并且使用物品的为玩家则喝汤
         if (soupType instanceof FoodContent soupContent && user instanceof PlayerEntity player) {
             FoodComponent soup = soupContent.getFoodComponent();
-            player.getHungerManager().add(soup.getHunger(), soup.getSaturationModifier());
+            player.getHungerManager().add(soup.nutrition(), soup.saturation());
         }
 
         return super.finishUsing(stack, world, user);

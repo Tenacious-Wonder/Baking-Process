@@ -50,11 +50,11 @@ public class ModContainers {
     ));
 
     private static ContainerType registerContainerType(String name, ContainerType containerType){
-        return Registry.register(TWRegistries.CONTAINER_TYPE, new Identifier(BakingProcess.MOD_ID, name), containerType);
+        return Registry.register(TWRegistries.CONTAINER_TYPE, Identifier.of(BakingProcess.MOD_ID, name), containerType);
     }
 
     private static Identifier createModId(String path) {
-        return new Identifier(BakingProcess.MOD_ID, path);
+        return Identifier.of(BakingProcess.MOD_ID, path);
     }
 
     public static void registerAll() {}

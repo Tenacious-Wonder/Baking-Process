@@ -15,6 +15,8 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.recipe.*;
+import net.minecraft.recipe.input.RecipeInput;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -22,6 +24,7 @@ import net.minecraft.world.World;
 import org.bakingprocess.recipe.GrindingRecipe;
 import org.bakingprocess.registry.ModRecipeTypes;
 import org.bakingprocess.registry.ModBlockEntityTypes;
+import org.bakingprocess.util.BakingProcessUtils;
 import org.jetbrains.annotations.Nullable;
 import org.twcore.api.animation.EnhancedAnimationState;
 
@@ -41,8 +44,8 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     public final EnhancedAnimationState grindingAnimationState = new EnhancedAnimationState();
     protected int age;
 
-    private final RecipeManager.MatchGetter<Inventory, ? extends GrindingRecipe> matchGetter;
-    @Nullable private Recipe<?> lastRecipe;
+    private final RecipeManager.MatchGetter<RecipeInput, GrindingRecipe> matchGetter;
+    @Nullable private RecipeEntry<?> lastRecipe;
 
     public GrindingStoneBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntityTypes.GRINDING_STONE, pos, state);
@@ -50,10 +53,10 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     }
 
     @Override
-    public void readNbt(NbtCompound nbt) {
-        super.readNbt(nbt);
+    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readNbt(nbt, registryLookup);
         this.inventory = DefaultedList.ofSize(this.size(), ItemStack.EMPTY);
-        Inventories.readNbt(nbt, this.inventory);
+        Inventories.readNbt(nbt, this.inventory, registryLookup);
         this.energy = nbt.getInt("Energy");
         this.grindingTime = nbt.getInt("GrindingTime");
         this.grindingTimeTotal = nbt.getInt("GrindingTimeTotal");
@@ -61,9 +64,9 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     }
 
     @Override
-    public void writeNbt(NbtCompound nbt) {
-        super.writeNbt(nbt);
-        Inventories.writeNbt(nbt, this.inventory);
+    public void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeNbt(nbt, registryLookup);
+        Inventories.writeNbt(nbt, this.inventory, registryLookup);
         nbt.putInt("Energy", this.energy);
         nbt.putInt("GrindingTime", this.grindingTime);
         nbt.putInt("GrindingTimeTotal", this.grindingTimeTotal);
@@ -134,9 +137,9 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     }
 
     public Item getExpectedOutput(){
-        GrindingRecipe recipe = this.matchGetter.getFirstMatch(this, this.world).orElse(null);
+        RecipeEntry<GrindingRecipe> recipe = this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(this), this.world).orElse(null);
         if (recipe != null) {
-            return recipe.getOutput(null).getItem();
+            return recipe.value().getResult(null).getItem();
         }
         return ItemStack.EMPTY.getItem();
     }
@@ -145,13 +148,13 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
      * 获取当前输入物品对应的配方
      */
     @Nullable
-    public GrindingRecipe getCurrentRecipe() {
+    public RecipeEntry<GrindingRecipe> getCurrentRecipe() {
         ItemStack inputStack = this.inventory.get(INPUT_SLOT_INDEX);
         if (inputStack.isEmpty()) {
             return null;
         }
         Inventory tempInventory = new SimpleInventory(inputStack);
-        return this.matchGetter.getFirstMatch(tempInventory, this.world).orElse(null);
+        return this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(tempInventory), this.world).orElse(null);
     }
 
     /**
@@ -162,20 +165,20 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
             return false;
         }
         Inventory tempInventory = new SimpleInventory(stack);
-        return this.matchGetter.getFirstMatch(tempInventory, this.world).isPresent();
+        return this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(tempInventory), this.world).isPresent();
     }
 
     /**
      * 检查当前输入物品是否可以研磨（数量足够）
      */
     public boolean canGrindCurrentInput() {
-        GrindingRecipe recipe = getCurrentRecipe();
+        RecipeEntry<GrindingRecipe> recipe = getCurrentRecipe();
         if (recipe == null) {
             return false;
         }
 
         ItemStack inputStack = this.inventory.get(INPUT_SLOT_INDEX);
-        return inputStack.getCount() >= recipe.getInputCount();
+        return inputStack.getCount() >= recipe.value().getInputCount();
     }
 
     /**
@@ -197,12 +200,12 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
 
         // 获取配方信息
         Inventory tempInventory = new SimpleInventory(stack);
-        GrindingRecipe recipe = this.matchGetter.getFirstMatch(tempInventory, this.world).orElse(null);
+        RecipeEntry<GrindingRecipe> recipe = this.matchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(tempInventory), this.world).orElse(null);
         if (recipe == null) {
             return AddInputResult.INVALID;
         }
 
-        int requiredCount = recipe.getInputCount();
+        int requiredCount = recipe.value().getInputCount();
         int playerStackCount = stack.getCount();
 
         // 如果输入槽为空，尝试一次性添加所需数量的物品
@@ -308,12 +311,12 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     }
 
     @Override
-    public void setLastRecipe(@Nullable Recipe<?> recipe) {
+    public void setLastRecipe(@Nullable RecipeEntry<?> recipe) {
         this.lastRecipe = recipe;
     }
 
     @Override
-    public @Nullable Recipe<?> getLastRecipe() {
+    public RecipeEntry<?> getLastRecipe() {
         return this.lastRecipe;
     }
 
@@ -335,13 +338,13 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
             return 0;
         }
 
-        GrindingRecipe recipe = getCurrentRecipe();
+        RecipeEntry<GrindingRecipe> recipe = getCurrentRecipe();
         if (recipe == null) {
             return 0;
         }
 
-        int grindingTimeForRecipe = recipe.getGrindingTime();
-        int requiredCount = recipe.getInputCount();
+        int grindingTimeForRecipe = recipe.value().getGrindingTime();
+        int requiredCount = recipe.value().getInputCount();
 
         // 计算可以研磨的次数
         int grindTimes = inputCount / requiredCount;
@@ -367,9 +370,9 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
         if (blockEntity.energy > 0 && blockEntity.canGrind()) {
             // 如果当前没有研磨进度，则初始化
             if (blockEntity.grindingTime == 0) {
-                GrindingRecipe recipe = blockEntity.getCurrentRecipe();
+                RecipeEntry<GrindingRecipe> recipe = blockEntity.getCurrentRecipe();
                 if (recipe != null) {
-                    blockEntity.grindingTimeTotal = recipe.getGrindingTime();
+                    blockEntity.grindingTimeTotal = recipe.value().getGrindingTime();
                 }
             }
 
@@ -424,17 +427,17 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
             return false;
         }
 
-        GrindingRecipe recipe = this.getCurrentRecipe();
+        RecipeEntry<GrindingRecipe> recipe = this.getCurrentRecipe();
         if (recipe == null) {
             return false;
         }
 
         // 检查输入物品数量是否足够
-        if (inputStack.getCount() < recipe.getInputCount()) {
+        if (inputStack.getCount() < recipe.value().getInputCount()) {
             return false;
         }
 
-        ItemStack output = recipe.getOutput(null);
+        ItemStack output = recipe.value().getResult(null);
         if (output.isEmpty()) {
             return false;
         }
@@ -453,12 +456,12 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     }
 
     private void grindItem() {
-        GrindingRecipe recipe = this.getCurrentRecipe();
+        RecipeEntry<GrindingRecipe> recipe = this.getCurrentRecipe();
         if (recipe != null && this.canGrind()) {
             ItemStack input = this.inventory.get(INPUT_SLOT_INDEX);
-            ItemStack output = recipe.craft(this, null);
+            ItemStack output = recipe.value().craft(BakingProcessUtils.createRecipeInput(this), null);
             ItemStack outputSlot = this.inventory.get(OUTPUT_SLOT_INDEX);
-            int requiredCount = recipe.getInputCount();
+            int requiredCount = recipe.value().getInputCount();
 
             if (outputSlot.isEmpty()) {
                 this.inventory.set(OUTPUT_SLOT_INDEX, output);
@@ -526,8 +529,8 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
-        return this.createNbt();
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
+        return this.createNbt(registryLookup);
     }
 
     @Override

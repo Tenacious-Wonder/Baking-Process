@@ -3,8 +3,7 @@ package org.bakingprocess.recipe;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.*;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.world.World;
 import org.bakingprocess.block.entity.PlatableBlockEntity;
@@ -41,9 +40,6 @@ public class PlatingRecipe implements Recipe<PlatableBlockEntity> {
     /** 基础容器 -> 菜肴 -> 配方列表的映射。用于回溯配方 */
     private static final Map<Item, Map<DishesContent, PlatingRecipe>> RESTORE = new HashMap<>();
 
-    /** 配方ID，用于唯一标识此配方 */
-    private final Identifier id;
-
     /** 容器物品类型，表示此配方所需的容器（如铁盘） */
     private final Item container;
 
@@ -61,9 +57,8 @@ public class PlatingRecipe implements Recipe<PlatableBlockEntity> {
      * @param actions 操作列表，列表顺序即为执行顺序
      * @param output 配方输出物品
      */
-    public PlatingRecipe(Identifier id, Item container, List<PlayerAction> actions, Content output) {
+    public PlatingRecipe(Item container, List<PlayerAction> actions, Content output) {
         if (output instanceof DishesContent dishes) {
-            this.id = id;
             this.container = container;
             this.actions = List.copyOf(actions);
             this.output = dishes;
@@ -103,7 +98,7 @@ public class PlatingRecipe implements Recipe<PlatableBlockEntity> {
     }
 
     @Override
-    public ItemStack craft(PlatableBlockEntity inventory, DynamicRegistryManager registryManager) {
+    public ItemStack craft(PlatableBlockEntity inventory, RegistryWrapper.WrapperLookup registryManager) {
         return ItemStack.EMPTY;
     }
 
@@ -114,13 +109,8 @@ public class PlatingRecipe implements Recipe<PlatableBlockEntity> {
     }
 
     @Override
-    public ItemStack getOutput(DynamicRegistryManager registryManager) {
+    public ItemStack getResult(RegistryWrapper.WrapperLookup registryManager) {
         return ItemStack.EMPTY;
-    }
-
-    @Override
-    public Identifier getId() {
-        return id;
     }
 
     @Override
@@ -284,7 +274,7 @@ public class PlatingRecipe implements Recipe<PlatableBlockEntity> {
 
     @Override
     public String toString() {
-        return String.format("PlatingRecipe{id=%s, container=%s, actions=%d, output=%s}",
-                id, container, actions.size(), output);
+        return String.format("PlatingRecipe{container=%s, actions=%d, output=%s}",
+                container, actions.size(), output);
     }
 }

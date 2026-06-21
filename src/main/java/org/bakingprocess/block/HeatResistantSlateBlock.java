@@ -1,9 +1,7 @@
 package org.bakingprocess.block;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityTicker;
 import net.minecraft.block.entity.BlockEntityType;
@@ -38,6 +36,7 @@ import java.util.function.Predicate;
 
 public class HeatResistantSlateBlock extends UpPlaceBlock {
     protected static final VoxelShape BASE_SHAPE = Block.createCuboidShape(0,0,0,16,2,16);
+    public static final MapCodec<HeatResistantSlateBlock> CODEC = createCodec(HeatResistantSlateBlock::new);
 
     public static final BlockPattern stove1x1;
     public static final BlockPattern stove1x2;
@@ -46,6 +45,11 @@ public class HeatResistantSlateBlock extends UpPlaceBlock {
 
     public HeatResistantSlateBlock(Settings settings) {
         super(settings);
+    }
+
+    @Override
+    protected MapCodec<? extends BlockWithEntity> getCodec() {
+        return CODEC;
     }
 
     @Override
@@ -85,17 +89,17 @@ public class HeatResistantSlateBlock extends UpPlaceBlock {
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
         BlockEntity blockEntity = world.getBlockEntity(pos);
 
         // 调用父类交互方法
-        ActionResult result = super.onUse(state, world, pos, player, hand, hit);
+        ActionResult result = super.onUse(state, world, pos, player, hit);
 
         // 如果交互失败，则尝试交互绑定的篝火
         if (!result.isAccepted() && blockEntity instanceof HeatResistantSlateBlockPileEntity heatResistantSlateBlockEntity) {
             for (CombustionFirewoodBlockEntity firewoodEntity : heatResistantSlateBlockEntity.getFirewoodEntities()) {
                 BlockState firewoodState = firewoodEntity.getCachedState();
-                ActionResult firewoodResult = firewoodState.getBlock().onUse(firewoodState, world, firewoodEntity.getPos(), player, hand, hit);
+                ActionResult firewoodResult = firewoodState.onUse(world, player, hit);
                 if (firewoodResult.isAccepted()) {
                     return firewoodResult;
                 }
@@ -175,7 +179,7 @@ public class HeatResistantSlateBlock extends UpPlaceBlock {
 
     @Override
     public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return world.isClient ? null : checkType(type, (BlockEntityType<? extends HeatResistantSlateBlockPileEntity>) ModBlockEntityTypes.HEAT_RESISTANT_SLATE, HeatResistantSlateBlockPileEntity::tick);
+        return validateTicker(type, ModBlockEntityTypes.HEAT_RESISTANT_SLATE, HeatResistantSlateBlockPileEntity::tick);
     }
 
     @Override

@@ -1,11 +1,13 @@
 package org.bakingprocess.block.entity;
 
 import net.minecraft.block.BlockState;
+import net.minecraft.component.ComponentChanges;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.BlockPos;
 import org.dfood.block.entity.ComplexFoodBlockEntity;
@@ -29,10 +31,10 @@ public class FlourSackBlockEntity extends ComplexFoodBlockEntity {
      * 获取指定位置的粉尘颜色
      */
     public int getFlourColor(int index) {
-        NbtCompound nbt = getNbtAt(index);
-        if (nbt != null && !nbt.isEmpty()) {
-            Optional<ItemStack> sack = FlourSackItem.getBundledStack(getSackStack(index));
-            if (sack.isPresent() && sack.get().getItem() instanceof FlourItem flourItem) {
+        ItemStack sackStack = getSackStack(index);
+        if (!sackStack.isEmpty()) {
+            Optional<ItemStack> flourStack = FlourSackItem.getBundledStack(sackStack);
+            if (flourStack.isPresent() && flourStack.get().getItem() instanceof FlourItem flourItem) {
                 return flourItem.getColor();
             }
         }
@@ -43,8 +45,9 @@ public class FlourSackBlockEntity extends ComplexFoodBlockEntity {
      * 获取所有粉尘袋堆叠的颜色数组
      */
     public int[] getAllFlourColors() {
-        int[] colors = new int[getNbtCount()];
-        for (int i = 0; i < getNbtCount(); i++) {
+        int count = getComponentChangesCount();
+        int[] colors = new int[count];
+        for (int i = 0; i < count; i++) {
             colors[i] = getFlourColor(i);
         }
         return colors;
@@ -54,27 +57,26 @@ public class FlourSackBlockEntity extends ComplexFoodBlockEntity {
      * 获取指定位置的粉尘袋物品堆栈
      */
     public ItemStack getSackStack(int index) {
-        NbtCompound nbt = getNbtAt(index);
-        if (nbt != null && !nbt.isEmpty()) {
-            // 从存储的NBT创建完整的粉尘袋物品
+        ComponentChanges changes = getComponentChangesAt(index);
+        if (changes != null && !changes.isEmpty()) {
+            // 从方块物品创建粉尘袋堆栈，并应用组件更改
             ItemStack sackItem = new ItemStack(getCachedState().getBlock().asItem());
-
-            // 复制原始NBT数据
-            sackItem.setNbt(nbt.copy());
+            sackItem.applyUnvalidatedChanges(changes);
             return sackItem;
         }
         return ItemStack.EMPTY;
     }
 
     /**
-     * 获取所有内容物
+     * 获取所有内容物（每个粉尘袋内的面粉堆栈）
      */
     public DefaultedList<ItemStack> getAllContents() {
         DefaultedList<ItemStack> contents = DefaultedList.of();
-        for (int i = 0; i < getNbtCount(); i++) {
-            NbtCompound nbt = getNbtAt(i);
-            if (nbt != null && !nbt.isEmpty()) {
-                contents.add(ItemStack.fromNbt(nbt));
+        int count = getComponentChangesCount();
+        for (int i = 0; i < count; i++) {
+            ItemStack sack = getSackStack(i);
+            if (!sack.isEmpty()) {
+                FlourSackItem.getBundledStack(sack).ifPresent(contents::add);
             }
         }
         return contents;
@@ -84,21 +86,21 @@ public class FlourSackBlockEntity extends ComplexFoodBlockEntity {
      * 检查指定索引是否有效
      */
     public boolean isValidSackIndex(int index) {
-        return index >= 0 && index < getNbtCount();
+        return index >= 0 && index < getComponentChangesCount();
     }
 
     /**
-     * 获取粉尘袋总占用空间
+     * 获取粉尘袋总占用空间（所有袋内面粉总数）
      */
     public int getTotalOccupancy() {
         int total = 0;
-        for (int i = 0; i < getNbtCount(); i++) {
-            NbtCompound nbt = getNbtAt(i);
-            if (nbt != null && !nbt.isEmpty()) {
-                ItemStack stack = ItemStack.fromNbt(nbt);
-                if (!stack.isEmpty()) {
-                    total += stack.getCount();
-                }
+        int count = getComponentChangesCount();
+        for (int i = 0; i < count; i++) {
+            ItemStack sack = getSackStack(i);
+            if (!sack.isEmpty()) {
+                total += FlourSackItem.getBundledStack(sack)
+                        .map(ItemStack::getCount)
+                        .orElse(0);
             }
         }
         return total;
@@ -108,12 +110,14 @@ public class FlourSackBlockEntity extends ComplexFoodBlockEntity {
      * 获取最大容量（每个粉尘袋最多16个粉尘）
      */
     public int getMaxCapacity() {
-        return 16 * getNbtCount();
+        return 16 * getComponentChangesCount();
     }
 
+
+
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
-        return this.createNbt();
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
+        return this.createNbt(registryLookup);
     }
 
     @Override

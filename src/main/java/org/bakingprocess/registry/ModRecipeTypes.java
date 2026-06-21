@@ -16,7 +16,7 @@ public class ModRecipeTypes {
     public static final RecipeType<PlatingRecipe> PLATING = register("plating");
 
     static <T extends Recipe<?>> RecipeType<T> register(String id) {
-        return Registry.register(Registries.RECIPE_TYPE, new Identifier(BakingProcess.MOD_ID, id), new RecipeType<T>() {
+        return Registry.register(Registries.RECIPE_TYPE, Identifier.of(BakingProcess.MOD_ID, id), new RecipeType<T>() {
             public String toString() {
                 return id;
             }

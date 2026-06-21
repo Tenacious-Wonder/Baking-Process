@@ -10,6 +10,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.collection.DefaultedList;
@@ -85,32 +86,32 @@ public class PotsBlockEntity extends BlockEntity implements Inventory {
     }
 
     @Override
-    protected void writeNbt(NbtCompound nbt) {
-        super.writeNbt(nbt);
+    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeNbt(nbt, registryLookup);
 
         // 保存库存
-        Inventories.writeNbt(nbt, inventory);
+        Inventories.writeNbt(nbt, inventory, registryLookup);
 
         // 保存揉面流程
         if (kneadingProcess != null) {
             NbtCompound processNbt = new NbtCompound();
-            kneadingProcess.writeToNbt(processNbt);
+            kneadingProcess.writeToNbt(processNbt, registryLookup);
             nbt.put("kneading_process", processNbt);
         }
     }
 
     @Override
-    public void readNbt(NbtCompound nbt) {
-        super.readNbt(nbt);
+    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readNbt(nbt, registryLookup);
 
         // 读取库存
         this.inventory.clear();
-        Inventories.readNbt(nbt, inventory);
+        Inventories.readNbt(nbt, inventory, registryLookup);
 
         // 读取揉面流程
         if (nbt.contains("kneading_process")) {
             kneadingProcess = new KneadingProcess<>();
-            kneadingProcess.readFromNbt(nbt.getCompound("kneading_process"));
+            kneadingProcess.readFromNbt(nbt.getCompound("kneading_process"), registryLookup);
         }
     }
 
@@ -188,8 +189,8 @@ public class PotsBlockEntity extends BlockEntity implements Inventory {
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
-        return this.createNbt();
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
+        return this.createNbt(registryLookup);
     }
 
     @Override

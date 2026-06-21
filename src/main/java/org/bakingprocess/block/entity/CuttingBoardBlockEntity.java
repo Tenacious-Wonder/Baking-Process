@@ -4,13 +4,15 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventories;
-import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.recipe.RecipeEntry;
 import net.minecraft.recipe.RecipeManager;
+import net.minecraft.recipe.input.RecipeInput;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -26,6 +28,7 @@ import org.bakingprocess.registry.ModBlockEntityTypes;
 import org.bakingprocess.registry.ModItems;
 import org.bakingprocess.registry.ModRecipeTypes;
 import org.bakingprocess.registry.ModSounds;
+import org.bakingprocess.util.BakingProcessUtils;
 import org.twcore.api.block.UpPlaceBlockEntity;
 
 import java.util.List;
@@ -34,7 +37,7 @@ import java.util.Optional;
 public class CuttingBoardBlockEntity extends UpPlaceBlockEntity {
     private static final VoxelShape CONTENT_SHAPE = VoxelShapes.cuboid(0.125, 0.125, 0.125, 0.875, 0.25, 0.875);
 
-    private final RecipeManager.MatchGetter<Inventory, CutRecipe> cutRecipeMatchGetter;
+    private final RecipeManager.MatchGetter<RecipeInput, CutRecipe> cutRecipeMatchGetter;
     private final CuttingProcess<CuttingBoardBlockEntity> cuttingProcess;
 
     public CuttingBoardBlockEntity(BlockPos pos, BlockState state) {
@@ -60,7 +63,7 @@ public class CuttingBoardBlockEntity extends UpPlaceBlockEntity {
         ItemStack originalStack = getStack(0);
         setStack(0, stack);
 
-        boolean isValid = cutRecipeMatchGetter.getFirstMatch(this, world).isPresent();
+        boolean isValid = cutRecipeMatchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(this), world).isPresent();
 
         // 恢复原始状态
         setStack(0, originalStack);
@@ -121,7 +124,7 @@ public class CuttingBoardBlockEntity extends UpPlaceBlockEntity {
     public ActionResult tryCutItem(PlayerEntity player, ItemStack tool, Hand hand, BlockHitResult hit) {
         // 如果没有活跃的流程，尝试开始新的流程
         if (!cuttingProcess.isActive() && cuttingProcess.isValidCuttingTool(tool) && !isEmpty()) {
-            Optional<CutRecipe> recipeOpt = cutRecipeMatchGetter.getFirstMatch(this, world);
+            Optional<RecipeEntry<CutRecipe>> recipeOpt = cutRecipeMatchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(this), world);
 
             if (recipeOpt.isPresent()) {
                 cuttingProcess.start(world, this);
@@ -144,42 +147,42 @@ public class CuttingBoardBlockEntity extends UpPlaceBlockEntity {
     /**
      * 查找配方（用于NBT恢复）
      */
-    public Optional<CutRecipe> findRecipeById(String recipeId) {
+    public Optional<RecipeEntry<CutRecipe>> findRecipeById(String recipeId) {
         if (world == null || recipeId == null) {
             return Optional.empty();
         }
 
         // 重新匹配当前库存
-        return cutRecipeMatchGetter.getFirstMatch(this, world);
+        return cutRecipeMatchGetter.getFirstMatch(BakingProcessUtils.createRecipeInput(this), world);
     }
 
     @Override
-    public void readNbt(NbtCompound nbt) {
-        super.readNbt(nbt);
+    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.readNbt(nbt, registryLookup);
 
         inventory.clear();
-        Inventories.readNbt(nbt, inventory);
+        Inventories.readNbt(nbt, inventory, registryLookup);
 
         if (nbt.contains("CuttingProcess")) {
             NbtCompound processNbt = nbt.getCompound("CuttingProcess");
-            cuttingProcess.readFromNbt(processNbt);
+            cuttingProcess.readFromNbt(processNbt, registryLookup);
         }
     }
 
     @Override
-    protected void writeNbt(NbtCompound nbt) {
-        super.writeNbt(nbt);
+    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
+        super.writeNbt(nbt, registryLookup);
 
-        Inventories.writeNbt(nbt, inventory);
+        Inventories.writeNbt(nbt, inventory, registryLookup);
 
         NbtCompound processNbt = new NbtCompound();
-        cuttingProcess.writeToNbt(processNbt);
+        cuttingProcess.writeToNbt(processNbt, registryLookup);
         nbt.put("CuttingProcess", processNbt);
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
-        return this.createNbt();
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
+        return this.createNbt(registryLookup);
     }
 
     @Override

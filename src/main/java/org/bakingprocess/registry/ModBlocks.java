@@ -9,6 +9,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.intprovider.UniformIntProvider;
 import org.dfood.block.ComplexFoodBlock;
 import org.dfood.block.FoodBlock;
 import org.dfood.block.SimpleFoodBlock;
@@ -238,10 +239,10 @@ public class ModBlocks {
 
     // 矿物
     public static final Block SALT_ORE = registerBlock("salt_ore",
-            new ExperienceDroppingBlock(AbstractBlock.Settings.create()
+            new ExperienceDroppingBlock(UniformIntProvider.create(2, 5),AbstractBlock.Settings.create()
                     .sounds(BlockSoundGroup.STONE).strength(1.5F, 6.0F).requiresTool()));
     public static final Block DEEPSLATE_SALT_ORE = registerBlock("deepslate_salt_ore",
-            new ExperienceDroppingBlock(AbstractBlock.Settings.create()
+            new ExperienceDroppingBlock(UniformIntProvider.create(2, 5),AbstractBlock.Settings.create()
                     .sounds(BlockSoundGroup.STONE).strength(2.0F, 6.0F).requiresTool()));
 
     // 园艺联动
@@ -252,7 +253,7 @@ public class ModBlocks {
                     .sounds(BlockSoundGroup.STONE).strength(0.5F, 0.6F)));
 
     public static Block registerBlock(String name, Block block) {
-        return Registry.register(Registries.BLOCK, new Identifier(BakingProcess.MOD_ID, name), block);
+        return Registry.register(Registries.BLOCK, Identifier.of(BakingProcess.MOD_ID, name), block);
     }
 
     public static Block registerEdibleContainerBlock(String name, AbstractBlock.Settings settings,

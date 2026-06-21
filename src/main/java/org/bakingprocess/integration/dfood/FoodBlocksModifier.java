@@ -13,13 +13,13 @@ import org.dfood.block.FoodBlocks;
 
 public class FoodBlocksModifier {
     /** 能够让玩家像使用蛋糕那样使用炖菜。*/
-    public static final FoodBlock.OnUseHook stewEatHook = (state, world, pos, player, hand, hit) -> {
+    public static final FoodBlock.OnUseHook stewEatHook = (state, world, pos, player, hit) -> {
         if (player.canConsume(false)) {
             BlockEntity currentBlockEntity = world.getBlockEntity(pos);
             NbtCompound blockEntityData = null;
             // 如果是迷之炖菜方块实体，保存其数据
             if (currentBlockEntity instanceof SuspiciousStewBlockEntity) {
-                blockEntityData = currentBlockEntity.createNbt();
+                blockEntityData = currentBlockEntity.createNbt(world.getRegistryManager());
             }
             BlockState blockState = CrippledStewBlock.getStewState(state);
             // 设置新的方块状态
@@ -28,18 +28,18 @@ public class FoodBlocksModifier {
             if (blockEntityData != null) {
                 BlockEntity newBlockEntity = world.getBlockEntity(pos);
                 if (newBlockEntity instanceof SuspiciousStewBlockEntity) {
-                    newBlockEntity.readNbt(blockEntityData);
+                    newBlockEntity.read(blockEntityData, world.getRegistryManager());
                 }
             }
-            blockState.onUse(world, player, hand, hit);
+            blockState.onUse(world, player, hit);
             return ActionResult.SUCCESS;
         }
         return ActionResult.PASS;
     };
 
     /** 可以使用空瓶子从水桶中盛出水 */
-    protected static final FoodBlock.OnUseHook waterBucketHook = (state, world, pos, player, hand, hit) -> {
-        ItemStack handStack = player.getStackInHand(hand);
+    protected static final FoodBlock.OnUseHook waterBucketHook = (state, world, pos, player, hit) -> {
+        ItemStack handStack = player.getStackInHand(player.getActiveHand());
 
         // 检查是否手持空瓶子
         if (handStack.getItem() == Items.GLASS_BOTTLE) {
@@ -57,7 +57,7 @@ public class FoodBlocksModifier {
             world.playSound(player, pos, SoundEvents.ITEM_BOTTLE_FILL, player.getSoundCategory(), 1.0F, 1.0F);
 
             // 调用新方块的使用方法
-            newState.onUse(world, player, hand, hit);
+            newState.onUse(world, player, hit);
             return ActionResult.SUCCESS;
         }
 

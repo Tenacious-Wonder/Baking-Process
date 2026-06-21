@@ -76,11 +76,11 @@ public class ModContents {
             SHAPED_DOUGH, createModId("baked_cake_embryo"), createModId("cake_embryo_mold")));
 
     private static Content registerContent(String name, Content content){
-        return Registry.register(TWRegistries.CONTENT, new Identifier(BakingProcess.MOD_ID, name), content);
+        return Registry.register(TWRegistries.CONTENT, Identifier.of(BakingProcess.MOD_ID, name), content);
     }
 
     private static Identifier createModId(String path) {
-        return new Identifier(BakingProcess.MOD_ID, path);
+        return Identifier.of(BakingProcess.MOD_ID, path);
     }
 
     public static void registerAll() {}

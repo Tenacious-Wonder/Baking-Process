@@ -1,5 +1,6 @@
 package org.bakingprocess.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -25,13 +26,18 @@ import org.twcore.api.sound.Item2BlockSounds;
 
 public class PotsBlock extends BlockWithEntity {
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
-
+    public static final MapCodec<PotsBlock> CODEC = createCodec(PotsBlock::new);
     public static final VoxelShape SHAPE = Block.createCuboidShape(1.0, 0.0, 1.0, 15.0, 5.0, 15.0);
 
     public PotsBlock(Settings settings) {
         super(settings);
         setDefaultState(getDefaultState()
                 .with(FACING, net.minecraft.util.math.Direction.NORTH));
+    }
+
+    @Override
+    protected MapCodec<? extends BlockWithEntity> getCodec() {
+        return CODEC;
     }
 
     @Override
@@ -72,8 +78,9 @@ public class PotsBlock extends BlockWithEntity {
 
     @Override
     public ActionResult onUse(BlockState state, World world, BlockPos pos,
-                              PlayerEntity player, Hand hand, BlockHitResult hit) {
+                              PlayerEntity player, BlockHitResult hit) {
         BlockEntity blockEntity = world.getBlockEntity(pos);
+        Hand hand = player.getActiveHand();
 
         if (blockEntity instanceof PotsBlockEntity potsBlockEntity) {
             if (world.isClient) {

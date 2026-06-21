@@ -1,7 +1,7 @@
 package org.bakingprocess.food;
 
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.FoodComponent;
+import net.minecraft.component.type.FoodComponent;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -19,8 +19,8 @@ public record SimpleFoodComponent(int Hunger, float SaturationModifier) {
      */
     public static SimpleFoodComponent fromFoodComponent(FoodComponent foodComponent) {
         return new SimpleFoodComponent(
-                foodComponent.getHunger(),
-                foodComponent.getSaturationModifier()
+                foodComponent.nutrition(),
+                foodComponent.saturation()
         );
     }
 
@@ -30,8 +30,8 @@ public record SimpleFoodComponent(int Hunger, float SaturationModifier) {
      * @param second 第二个食物属性
      */
     public static SimpleFoodComponent computeFoodComponent(FoodComponent first, FoodComponent second) {
-        int hunger = second.getHunger() + first.getHunger();
-        float saturationModifier = (second.getSaturationModifier() + first.getSaturationModifier()) / 2;
+        int hunger = second.nutrition() + first.nutrition();
+        float saturationModifier = (second.saturation() + first.saturation()) / 2;
         return new SimpleFoodComponent(hunger, saturationModifier);
     }
 
@@ -91,7 +91,7 @@ public record SimpleFoodComponent(int Hunger, float SaturationModifier) {
      */
     public FoodComponent.Builder toFoodComponentBuilder() {
         return new FoodComponent.Builder()
-                .hunger(this.Hunger)
+                .nutrition(this.Hunger)
                 .saturationModifier(this.SaturationModifier);
     }
 

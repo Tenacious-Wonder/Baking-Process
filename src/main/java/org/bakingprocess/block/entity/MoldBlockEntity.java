@@ -8,6 +8,7 @@ import net.minecraft.nbt.NbtElement;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.bakingprocess.content.ShapedDoughContent;
@@ -29,14 +30,14 @@ public class MoldBlockEntity extends BlockEntity{
     }
 
     @Override
-    public void writeNbt(NbtCompound nbt) {
+    public void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
         if (shapedDough != null) {
             nbt.putString(CONTENT_KEY, Objects.requireNonNull(TWRegistries.CONTENT.getId(shapedDough)).toString());
         }
     }
 
     @Override
-    public void readNbt(NbtCompound nbt) {
+    public void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
         if (nbt.contains(CONTENT_KEY, NbtElement.STRING_TYPE)) {
             Content content = TWRegistries.CONTENT.get(Identifier.tryParse(nbt.getString(CONTENT_KEY)));
             if (content instanceof ShapedDoughContent dough) {
@@ -102,8 +103,8 @@ public class MoldBlockEntity extends BlockEntity{
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
-        return this.createNbt();
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
+        return this.createNbt(registryLookup);
     }
 
     @Override

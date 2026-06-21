@@ -4,8 +4,10 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.ContainerComponent;
+import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.IntProperty;
 import net.minecraft.util.math.BlockPos;
@@ -49,9 +51,9 @@ public class FlourSackBlock extends ComplexFoodBlock implements BlockEntityProvi
 
     @Override
     public boolean isSame(ItemStack stack, BlockState state, @Nullable BlockEntity blockEntity) {
-        NbtCompound nbt = stack.getNbt();
+        ContainerComponent nbt = stack.get(DataComponentTypes.CONTAINER);
 
-        if (nbt == null || !nbt.contains(FlourSackItem.STORED_ITEM_KEY)) {
+        if (nbt == null) {
             return false;
         }
 

@@ -39,7 +39,8 @@ public abstract class CrippledBlock extends Block {
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        Hand hand = player.getActiveHand();
         ItemStack itemStack = player.getStackInHand(hand);
         if (world.isClient) {
             if (tryUse(world, pos, state, player).isAccepted()) {

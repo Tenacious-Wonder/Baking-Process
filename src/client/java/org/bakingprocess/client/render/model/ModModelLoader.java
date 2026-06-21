@@ -34,7 +34,7 @@ public class ModModelLoader implements ModelLoadingPlugin {
     private static final List<Identifier> MODELS_TO_LOAD = new ArrayList<>();
 
     /** 菜刀插在案板上的效果 。*/
-    public static final Identifier BOARD_KITCHEN_KNIFE = new Identifier(BakingProcess.MOD_ID, "other/on_board_kitchen_knife");
+    public static final Identifier BOARD_KITCHEN_KNIFE = Identifier.of(BakingProcess.MOD_ID, "other/on_board_kitchen_knife");
 
     @Override
     public void onInitializeModelLoader(Context pluginContext) {
@@ -98,7 +98,7 @@ public class ModModelLoader implements ModelLoadingPlugin {
      */
     public static Identifier createCookingModel(String blockPath, int foodValue) {
         String modelPath = blockPath + "_cooking_" + foodValue;
-        return new Identifier(BakingProcess.MOD_ID, "other/" + modelPath);
+        return Identifier.of(BakingProcess.MOD_ID, "other/" + modelPath);
     }
 
     // =========== 粉尘袋模型 ===========
@@ -112,7 +112,7 @@ public class ModModelLoader implements ModelLoadingPlugin {
 
             String flourSackModelName = itemId.getPath() + "_sack";
             ModelIdentifier modelId = createItemModel(flourSackModelName);
-            MODELS_TO_LOAD.add(modelId);
+            MODELS_TO_LOAD.add(modelId.id());
             LOGGER.debug("Dynamically registered flour sack model: {}", modelId);
         }
     }
@@ -138,15 +138,15 @@ public class ModModelLoader implements ModelLoadingPlugin {
      * 注册所有切割模型。
      */
     private void registerCuttingModels() {
-        registerCuttingModelsForItem(new Identifier("carrot"), 12);
-        registerCuttingModelsForItem(new Identifier("apple"), 6);
-        registerCuttingModelsForItem(new Identifier("cod"), 9);
-        registerCuttingModelsForItem(new Identifier("cooked_cod"), 9);
-        registerCuttingModelsForItem(new Identifier("salmon"), 7);
-        registerCuttingModelsForItem(new Identifier("cooked_salmon"), 7);
-        registerCuttingModelsForItem(new Identifier("potato"), 1);
-        registerCuttingModelsForItem(new Identifier("baked_potato"), 1);
-        registerCuttingModelsForItem(new Identifier(BakingProcess.MOD_ID, "hard_bread"), 1);
+        registerCuttingModelsForItem(Identifier.of("carrot"), 12);
+        registerCuttingModelsForItem(Identifier.of("apple"), 6);
+        registerCuttingModelsForItem(Identifier.of("cod"), 9);
+        registerCuttingModelsForItem(Identifier.of("cooked_cod"), 9);
+        registerCuttingModelsForItem(Identifier.of("salmon"), 7);
+        registerCuttingModelsForItem(Identifier.of("cooked_salmon"), 7);
+        registerCuttingModelsForItem(Identifier.of("potato"), 1);
+        registerCuttingModelsForItem(Identifier.of("baked_potato"), 1);
+        registerCuttingModelsForItem(Identifier.of(BakingProcess.MOD_ID, "hard_bread"), 1);
     }
 
     /**
@@ -175,7 +175,7 @@ public class ModModelLoader implements ModelLoadingPlugin {
     public static Identifier createCuttingModel(Identifier itemId, int cutCount) {
         String modelPath = String.format("cut_%s_%s_%d",
                 itemId.getNamespace(), itemId.getPath(), cutCount);
-        return new Identifier(BakingProcess.MOD_ID, "process/" + modelPath);
+        return Identifier.of(BakingProcess.MOD_ID, "process/" + modelPath);
     }
 
     // =========== 摆盘菜肴 ===========
@@ -370,7 +370,7 @@ public class ModModelLoader implements ModelLoadingPlugin {
         String containerId = Registries.ITEM.getId(baseContainer).getPath();
         String dishesId = Objects.requireNonNull(TWRegistries.CONTENT.getId(dishes)).getPath();
 
-        return new Identifier(BakingProcess.MOD_ID, "dishes/" + containerId + "_" + dishesId);
+        return Identifier.of(BakingProcess.MOD_ID, "dishes/" + containerId + "_" + dishesId);
     }
 
     /**
@@ -383,7 +383,7 @@ public class ModModelLoader implements ModelLoadingPlugin {
     public static Identifier createEatStageModel(Item container, DishesContent dish, int eatenCount) {
         String containerPath = Registries.ITEM.getId(container).getPath();
         String dishPath = Objects.requireNonNull(TWRegistries.CONTENT.getId(dish)).getPath();
-        return new Identifier(BakingProcess.MOD_ID, "dishes/eat/" + containerPath + "_" + dishPath + "_" + eatenCount);
+        return Identifier.of(BakingProcess.MOD_ID, "dishes/eat/" + containerPath + "_" + dishPath + "_" + eatenCount);
     }
 
     // =========== 定型面团 ===========
@@ -403,7 +403,7 @@ public class ModModelLoader implements ModelLoadingPlugin {
      */
     public static Identifier createShapedDoughModel(ShapedDoughContent content) {
         Identifier contentId = Objects.requireNonNull(TWRegistries.CONTENT.getId(content));
-        return new Identifier(contentId.getNamespace(), "block/" + contentId.getPath());
+        return Identifier.of(contentId.getNamespace(), "block/" + contentId.getPath());
     }
 
     // =========== 辅助方法 ===========
@@ -412,14 +412,14 @@ public class ModModelLoader implements ModelLoadingPlugin {
      * 创建物品模型的标识符。
      */
     public static ModelIdentifier createItemModel(String itemPath) {
-        return new ModelIdentifier(new Identifier(BakingProcess.MOD_ID, itemPath), "inventory");
+        return new ModelIdentifier(Identifier.of(BakingProcess.MOD_ID, itemPath), "inventory");
     }
 
     /**
      * 创建步骤所需的额外模型的标识符。
      */
     public static Identifier createProcessModel(String blockPath) {
-        return new Identifier(BakingProcess.MOD_ID, "process/" + blockPath);
+        return Identifier.of(BakingProcess.MOD_ID, "process/" + blockPath);
     }
 
     /**

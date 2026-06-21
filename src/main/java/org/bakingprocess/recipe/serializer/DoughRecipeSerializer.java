@@ -1,18 +1,17 @@
 package org.bakingprocess.recipe.serializer;
 
-import com.google.gson.*;
-import net.minecraft.item.Item;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.RecipeSerializer;
-import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.JsonHelper;
 import org.bakingprocess.item.FlourItem;
 import org.bakingprocess.recipe.DoughRecipe;
 import org.twcore.content.Content;
-import org.twcore.registry.Contents;
 import org.twcore.registry.TWRegistries;
 
 import java.util.HashMap;
@@ -65,163 +64,127 @@ import java.util.Map;
  */
 public class DoughRecipeSerializer implements RecipeSerializer<DoughRecipe> {
 
-    /**
-     * <h3>从JSON对象读取面团配方</h3>
-     */
-    @Override
-    public DoughRecipe read(Identifier id, JsonObject json) {
-        // 1. 读取输出物品
-        JsonObject outputObj = JsonHelper.getObject(json, "output");
-        ItemStack output = new ItemStack(
-                Registries.ITEM.get(new Identifier(
-                        JsonHelper.getString(outputObj, "item")
-                )),
-                JsonHelper.getInt(outputObj, "count", 1)
-        );
+    /** FlourType 的 Codec：通过字符串 id 转换 */
+    private static final Codec<FlourItem.FlourType> FLOUR_TYPE_CODEC =
+            Codec.STRING.xmap(FlourItem.FlourType::fromId, FlourItem.FlourType::asString);
 
-        // 2. 读取面粉要求（面粉类型 -> 数量）
-        Map<FlourItem.FlourType, Integer> flourRequirements = new HashMap<>();
-        JsonObject floursObj = JsonHelper.getObject(json, "flours");
-        for (Map.Entry<String, JsonElement> entry : floursObj.entrySet()) {
-            FlourItem.FlourType flourType = FlourItem.FlourType.fromId(entry.getKey());
-            int count = entry.getValue().getAsInt();
-            flourRequirements.put(flourType, count);
-        }
+    /** Content 的 Codec：通过标识符从注册表获取 */
+    private static final Codec<Content> CONTENT_CODEC =
+            Identifier.CODEC.xmap(
+                    id -> {
+                        Content content = TWRegistries.CONTENT.get(id);
+                        if (content == null) {
+                            throw new IllegalArgumentException("Unknown content: " + id);
+                        }
+                        return content;
+                    },
+                    content -> TWRegistries.CONTENT.getId(content)
+            );
 
-        // 3. 读取液体要求（内容物标识符 -> 数量）
-        Map<Content, Integer> liquidRequirements = new HashMap<>();
-        JsonObject liquidsObj = JsonHelper.getObject(json, "liquids");
-        for (Map.Entry<String, JsonElement> entry : liquidsObj.entrySet()) {
-            try {
-                Identifier contentId = Identifier.tryParse(entry.getKey());
-                Content content = TWRegistries.CONTENT.get(contentId);
+    /** Map<FlourType, Integer> 的 Codec */
+    private static final Codec<Map<FlourItem.FlourType, Integer>> FLOUR_MAP_CODEC =
+            Codec.unboundedMap(FLOUR_TYPE_CODEC, Codec.INT).xmap(HashMap::new, HashMap::new);
 
-                if (content == null) {
-                    throw new JsonSyntaxException("Unknown content identifiers: " + entry.getKey());
-                }
+    /** Map<Content, Integer> 的 Codec */
+    private static final Codec<Map<Content, Integer>> LIQUID_MAP_CODEC =
+            Codec.unboundedMap(CONTENT_CODEC, Codec.INT).xmap(HashMap::new, HashMap::new);
 
-                if (!content.isIn(Contents.BASE_LIQUID)) {
-                    throw new JsonSyntaxException("The liquid contents must belong to the basal liquid grouping: " + entry.getKey());
-                }
+    /** Map<Ingredient, Integer> 的 Codec */
+    private static final Codec<Map<Ingredient, Integer>> EXTRA_MAP_CODEC =
+            Codec.unboundedMap(Ingredient.DISALLOW_EMPTY_CODEC, Codec.INT).xmap(HashMap::new, HashMap::new);
 
-                int count = entry.getValue().getAsInt();
-                liquidRequirements.put(content, count);
-            } catch (Exception e) {
-                throw new JsonSyntaxException("Invalid liquid content identifier: " + entry.getKey(), e);
-            }
-        }
+    // ---------- 主配方 Codec ----------
 
-        // 4. 读取额外物品要求
-        Map<Ingredient, Integer> extraRequirements = new HashMap<>();
-        JsonObject extrasObj = JsonHelper.getObject(json, "extra_items", new JsonObject());
+    public static final MapCodec<DoughRecipe> CODEC = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(
+                    ItemStack.CODEC.fieldOf("output").forGetter(DoughRecipe::getOutput),
 
-        // 方法1：支持数组格式（推荐）
-        if (extrasObj.has("items") && extrasObj.get("items").isJsonArray()) {
-            // 4.1 数组格式：支持相同物品的多个实例
-            JsonArray itemsArray = extrasObj.getAsJsonArray("items");
-            Map<String, Integer> itemCounts = new HashMap<>();
+                    FLOUR_MAP_CODEC.fieldOf("flours").forGetter(DoughRecipe::getFlourRequirements),
 
-            // 统计每个物品的总数量
-            for (JsonElement element : itemsArray) {
-                JsonObject itemObj = element.getAsJsonObject();
-                String itemId = JsonHelper.getString(itemObj, "item");
-                int count = JsonHelper.getInt(itemObj, "count", 1);
-                // 使用merge方法合并相同物品的数量
-                itemCounts.merge(itemId, count, Integer::sum);
-            }
+                    LIQUID_MAP_CODEC.fieldOf("liquids").forGetter(DoughRecipe::getLiquidRequirements),
 
-            // 创建Ingredient并合并数量
-            for (Map.Entry<String, Integer> entry : itemCounts.entrySet()) {
-                Identifier itemIdentifier = new Identifier(entry.getKey());
-                Item item = Registries.ITEM.get(itemIdentifier);
-                Ingredient ingredient = Ingredient.ofItems(item);
-                extraRequirements.put(ingredient, entry.getValue());
-            }
-        } else {
-            // 4.2 旧格式兼容（不推荐使用）
-            for (Map.Entry<String, JsonElement> entry : extrasObj.entrySet()) {
-                JsonObject itemObj = entry.getValue().getAsJsonObject();
-                Ingredient ingredient = Ingredient.fromJson(itemObj);
-                int count = JsonHelper.getInt(itemObj, "count", 1);
-                extraRequirements.put(ingredient, count);
-            }
-        }
+                    EXTRA_MAP_CODEC.optionalFieldOf("extra_items", Map.of())
+                            .forGetter(DoughRecipe::getExtraRequirements)
+            ).apply(instance, DoughRecipe::new)
+    );
 
-        // 5. 创建并返回配方对象
-        return new DoughRecipe(id, output, flourRequirements, liquidRequirements, extraRequirements);
-    }
+    public static final PacketCodec<RegistryByteBuf, DoughRecipe> PACKET_CODEC =
+            PacketCodec.of(DoughRecipeSerializer::encode, DoughRecipeSerializer::decode);
 
-    @Override
-    public DoughRecipe read(Identifier id, PacketByteBuf buf) {
-        // 1. 读取输出物品
-        ItemStack output = buf.readItemStack();
+    private static void encode(DoughRecipe recipe, RegistryByteBuf buf) {
+        // 1. 输出物品
+        ItemStack.PACKET_CODEC.encode(buf, recipe.getResult(null));
 
-        // 2. 读取面粉要求
-        int flourCount = buf.readVarInt();
-        Map<FlourItem.FlourType, Integer> flourRequirements = new HashMap<>(flourCount);
-        for (int i = 0; i < flourCount; i++) {
-            FlourItem.FlourType flourType = buf.readEnumConstant(FlourItem.FlourType.class);
-            int count = buf.readVarInt();
-            flourRequirements.put(flourType, count);
-        }
-
-        // 3. 读取液体要求
-        int liquidCount = buf.readVarInt();
-        Map<Content, Integer> liquidRequirements = new HashMap<>(liquidCount);
-        for (int i = 0; i < liquidCount; i++) {
-            Identifier contentId = buf.readIdentifier();
-            int count = buf.readVarInt();
-
-            Content content = TWRegistries.CONTENT.get(contentId);
-            if (content != null && content.isIn(Contents.BASE_LIQUID)) {
-                liquidRequirements.put(content, count);
-            }
-        }
-
-        // 4. 读取额外物品要求
-        int extraCount = buf.readVarInt();
-        Map<Ingredient, Integer> extraRequirements = new HashMap<>(extraCount);
-        for (int i = 0; i < extraCount; i++) {
-            String itemId = buf.readString();
-            int count = buf.readVarInt();
-            Item item = Registries.ITEM.get(new Identifier(itemId));
-            Ingredient ingredient = Ingredient.ofItems(item);
-            extraRequirements.put(ingredient, count);
-        }
-
-        // 5. 创建并返回配方对象
-        return new DoughRecipe(id, output, flourRequirements, liquidRequirements, extraRequirements);
-    }
-
-    @Override
-    public void write(PacketByteBuf buf, DoughRecipe recipe) {
-        // 1. 写入输出物品
-        buf.writeItemStack(recipe.getOutput(null));
-
-        // 2. 写入面粉要求
-        buf.writeVarInt(recipe.getFlourRequirements().size());
-        for (Map.Entry<FlourItem.FlourType, Integer> entry : recipe.getFlourRequirements().entrySet()) {
+        // 2. 面粉要求
+        Map<FlourItem.FlourType, Integer> flours = recipe.getFlourRequirements();
+        buf.writeVarInt(flours.size());
+        for (var entry : flours.entrySet()) {
             buf.writeEnumConstant(entry.getKey());
             buf.writeVarInt(entry.getValue());
         }
 
-        // 3. 写入液体要求
-        buf.writeVarInt(recipe.getLiquidRequirements().size());
-        for (Map.Entry<Content, Integer> entry : recipe.getLiquidRequirements().entrySet()) {
+        // 3. 液体要求
+        Map<Content, Integer> liquids = recipe.getLiquidRequirements();
+        buf.writeVarInt(liquids.size());
+        for (var entry : liquids.entrySet()) {
             buf.writeIdentifier(TWRegistries.CONTENT.getId(entry.getKey()));
             buf.writeVarInt(entry.getValue());
         }
 
-        // 4. 写入额外物品要求
-        buf.writeVarInt(recipe.getExtraRequirements().size());
-        for (Map.Entry<Ingredient, Integer> entry : recipe.getExtraRequirements().entrySet()) {
-            // 获取物品ID（简化处理，假设Ingredient只包含单个物品）
-            ItemStack[] items = entry.getKey().getMatchingStacks();
-            if (items.length > 0) {
-                Identifier itemId = Registries.ITEM.getId(items[0].getItem());
-                buf.writeString(itemId.toString());
-                buf.writeVarInt(entry.getValue());
+        // 4. 额外物品要求（使用 Ingredient.PACKET_CODEC 完整序列化）
+        Map<Ingredient, Integer> extras = recipe.getExtraRequirements();
+        buf.writeVarInt(extras.size());
+        for (var entry : extras.entrySet()) {
+            Ingredient.PACKET_CODEC.encode(buf, entry.getKey());
+            buf.writeVarInt(entry.getValue());
+        }
+    }
+
+    private static DoughRecipe decode(RegistryByteBuf buf) {
+        // 1. 输出物品
+        ItemStack output = ItemStack.PACKET_CODEC.decode(buf);
+
+        // 2. 面粉要求
+        int flourCount = buf.readVarInt();
+        Map<FlourItem.FlourType, Integer> flours = new HashMap<>(flourCount);
+        for (int i = 0; i < flourCount; i++) {
+            FlourItem.FlourType type = buf.readEnumConstant(FlourItem.FlourType.class);
+            int count = buf.readVarInt();
+            flours.put(type, count);
+        }
+
+        // 3. 液体要求
+        int liquidCount = buf.readVarInt();
+        Map<Content, Integer> liquids = new HashMap<>(liquidCount);
+        for (int i = 0; i < liquidCount; i++) {
+            Identifier id = buf.readIdentifier();
+            int count = buf.readVarInt();
+            Content content = TWRegistries.CONTENT.get(id);
+            // 忽略无效 content，保持与原逻辑一致（原代码直接跳过）
+            if (content != null) {
+                liquids.put(content, count);
             }
         }
+
+        // 4. 额外物品要求
+        int extraCount = buf.readVarInt();
+        Map<Ingredient, Integer> extras = new HashMap<>(extraCount);
+        for (int i = 0; i < extraCount; i++) {
+            Ingredient ingredient = Ingredient.PACKET_CODEC.decode(buf);
+            int count = buf.readVarInt();
+            extras.put(ingredient, count);
+        }
+
+        return new DoughRecipe(output, flours, liquids, extras);
+    }
+
+    @Override
+    public MapCodec<DoughRecipe> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public PacketCodec<RegistryByteBuf, DoughRecipe> packetCodec() {
+        return PACKET_CODEC;
     }
 }

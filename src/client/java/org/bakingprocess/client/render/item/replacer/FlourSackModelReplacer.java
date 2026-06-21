@@ -33,7 +33,7 @@ public class FlourSackModelReplacer {
                 if (flourName != null) {
                     // 使用 MOD_ID 常量创建自定义模型标识符
                     ModelIdentifier customModelId = new ModelIdentifier(
-                            new Identifier(BakingProcess.MOD_ID, flourName),
+                            Identifier.of(BakingProcess.MOD_ID, flourName),
                             "inventory"
                     );
 
