@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.15-SNAPSHOT'
+    id 'fabric-loom' version '1.17-SNAPSHOT'
     id 'maven-publish'
 }
 
@@ -57,14 +57,15 @@ dependencies {
 
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    modImplementation "maven.modrinth:decorative-food:${project.decorative_food_version}"
-//    modImplementation "maven.modrinth:tw-core:${project.tw_core_version}"
-    // Quickly apply when updating the tw-core locally
-    modImplementation "org.twcore:tw-core:${project.tw_core_version}"
-
 //    modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
 //    modRuntimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+
     modImplementation "maven.modrinth:jade:${project.jade_version}"
+
+//    modImplementation "maven.modrinth:tw-core:${project.tw_core_version}"
+    // Quickly apply when updating the tw-core locally
+    modImplementation "maven.modrinth:tw-core:${project.tw_core_version}"
+    modImplementation "maven.modrinth:decorative-food:${project.decorative_food_version}"
 }
 
 processResources {
