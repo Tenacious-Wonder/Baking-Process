@@ -113,8 +113,6 @@ public class FlourSackBlockEntity extends ComplexFoodBlockEntity {
         return 16 * getComponentChangesCount();
     }
 
-
-
     @Override
     public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
         return this.createNbt(registryLookup);

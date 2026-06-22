@@ -1,13 +1,20 @@
 package org.bakingprocess.recipe.serializer;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.recipe.Ingredient;
 import net.minecraft.recipe.RecipeSerializer;
+import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import org.bakingprocess.item.FlourItem;
 import org.bakingprocess.recipe.DoughRecipe;
@@ -64,74 +71,100 @@ import java.util.Map;
  */
 public class DoughRecipeSerializer implements RecipeSerializer<DoughRecipe> {
 
-    /** FlourType 的 Codec：通过字符串 id 转换 */
     private static final Codec<FlourItem.FlourType> FLOUR_TYPE_CODEC =
             Codec.STRING.xmap(FlourItem.FlourType::fromId, FlourItem.FlourType::asString);
 
-    /** Content 的 Codec：通过标识符从注册表获取 */
     private static final Codec<Content> CONTENT_CODEC =
             Identifier.CODEC.xmap(
                     id -> {
                         Content content = TWRegistries.CONTENT.get(id);
-                        if (content == null) {
-                            throw new IllegalArgumentException("Unknown content: " + id);
-                        }
+                        if (content == null) throw new IllegalArgumentException("Unknown content: " + id);
                         return content;
                     },
                     content -> TWRegistries.CONTENT.getId(content)
             );
 
-    /** Map<FlourType, Integer> 的 Codec */
     private static final Codec<Map<FlourItem.FlourType, Integer>> FLOUR_MAP_CODEC =
             Codec.unboundedMap(FLOUR_TYPE_CODEC, Codec.INT).xmap(HashMap::new, HashMap::new);
 
-    /** Map<Content, Integer> 的 Codec */
     private static final Codec<Map<Content, Integer>> LIQUID_MAP_CODEC =
             Codec.unboundedMap(CONTENT_CODEC, Codec.INT).xmap(HashMap::new, HashMap::new);
 
-    /** Map<Ingredient, Integer> 的 Codec */
-    private static final Codec<Map<Ingredient, Integer>> EXTRA_MAP_CODEC =
-            Codec.unboundedMap(Ingredient.DISALLOW_EMPTY_CODEC, Codec.INT).xmap(HashMap::new, HashMap::new);
-
-    // ---------- 主配方 Codec ----------
-
     public static final MapCodec<DoughRecipe> CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
-                    ItemStack.CODEC.fieldOf("output").forGetter(DoughRecipe::getOutput),
+                    ItemStack.CODEC.fieldOf("output").forGetter(recipe -> recipe.getResult(null)),
 
                     FLOUR_MAP_CODEC.fieldOf("flours").forGetter(DoughRecipe::getFlourRequirements),
 
                     LIQUID_MAP_CODEC.fieldOf("liquids").forGetter(DoughRecipe::getLiquidRequirements),
 
-                    EXTRA_MAP_CODEC.optionalFieldOf("extra_items", Map.of())
-                            .forGetter(DoughRecipe::getExtraRequirements)
-            ).apply(instance, DoughRecipe::new)
+                    // 将 extra_items 作为原始 JSON 保留，通过 Dynamic 转换为 JsonElement
+                    Codec.PASSTHROUGH
+                            .xmap(dynamic -> dynamic.convert(JsonOps.INSTANCE).getValue(),
+                                    json -> new Dynamic<>(JsonOps.INSTANCE, json))
+                            .optionalFieldOf("extra_items", new JsonObject())
+                            .forGetter(recipe -> new JsonObject()) // 序列化时返回空对象，无影响
+            ).apply(instance, DoughRecipeSerializer::createRecipe)
     );
+
+    private static DoughRecipe createRecipe(ItemStack output,
+                                            Map<FlourItem.FlourType, Integer> flours,
+                                            Map<Content, Integer> liquids,
+                                            JsonElement extraItemsJson) {
+        Map<Ingredient, Integer> extraRequirements = parseExtraItems(extraItemsJson);
+        return new DoughRecipe(output, flours, liquids, extraRequirements);
+    }
+
+    private static Map<Ingredient, Integer> parseExtraItems(JsonElement jsonElement) {
+        Map<Ingredient, Integer> result = new HashMap<>();
+        if (jsonElement == null || !jsonElement.isJsonObject()) {
+            return result;
+        }
+        JsonObject obj = jsonElement.getAsJsonObject();
+
+        if (obj.has("items") && obj.get("items").isJsonArray()) {
+            JsonArray items = obj.getAsJsonArray("items");
+            Map<String, Integer> itemCounts = new HashMap<>();
+            for (JsonElement itemElement : items) {
+                JsonObject itemObj = itemElement.getAsJsonObject();
+                String itemId = itemObj.get("item").getAsString();
+                int count = itemObj.has("count") ? itemObj.get("count").getAsInt() : 1;
+                itemCounts.merge(itemId, count, Integer::sum);
+            }
+            for (var entry : itemCounts.entrySet()) {
+                Identifier id = Identifier.of(entry.getKey());
+                Item item = Registries.ITEM.get(id);
+                result.put(Ingredient.ofItems(item), entry.getValue());
+            }
+        }
+        else {
+            for (var entry : obj.entrySet()) {
+                JsonObject itemObj = entry.getValue().getAsJsonObject();
+                Ingredient ingredient = Ingredient.DISALLOW_EMPTY_CODEC.parse(JsonOps.INSTANCE, itemObj).getOrThrow();
+                int count = itemObj.has("count") ? itemObj.get("count").getAsInt() : 1;
+                result.merge(ingredient, count, Integer::sum);
+            }
+        }
+        return result;
+    }
 
     public static final PacketCodec<RegistryByteBuf, DoughRecipe> PACKET_CODEC =
             PacketCodec.of(DoughRecipeSerializer::encode, DoughRecipeSerializer::decode);
 
     private static void encode(DoughRecipe recipe, RegistryByteBuf buf) {
-        // 1. 输出物品
         ItemStack.PACKET_CODEC.encode(buf, recipe.getResult(null));
-
-        // 2. 面粉要求
         Map<FlourItem.FlourType, Integer> flours = recipe.getFlourRequirements();
         buf.writeVarInt(flours.size());
         for (var entry : flours.entrySet()) {
             buf.writeEnumConstant(entry.getKey());
             buf.writeVarInt(entry.getValue());
         }
-
-        // 3. 液体要求
         Map<Content, Integer> liquids = recipe.getLiquidRequirements();
         buf.writeVarInt(liquids.size());
         for (var entry : liquids.entrySet()) {
             buf.writeIdentifier(TWRegistries.CONTENT.getId(entry.getKey()));
             buf.writeVarInt(entry.getValue());
         }
-
-        // 4. 额外物品要求（使用 Ingredient.PACKET_CODEC 完整序列化）
         Map<Ingredient, Integer> extras = recipe.getExtraRequirements();
         buf.writeVarInt(extras.size());
         for (var entry : extras.entrySet()) {
@@ -141,10 +174,7 @@ public class DoughRecipeSerializer implements RecipeSerializer<DoughRecipe> {
     }
 
     private static DoughRecipe decode(RegistryByteBuf buf) {
-        // 1. 输出物品
         ItemStack output = ItemStack.PACKET_CODEC.decode(buf);
-
-        // 2. 面粉要求
         int flourCount = buf.readVarInt();
         Map<FlourItem.FlourType, Integer> flours = new HashMap<>(flourCount);
         for (int i = 0; i < flourCount; i++) {
@@ -152,21 +182,14 @@ public class DoughRecipeSerializer implements RecipeSerializer<DoughRecipe> {
             int count = buf.readVarInt();
             flours.put(type, count);
         }
-
-        // 3. 液体要求
         int liquidCount = buf.readVarInt();
         Map<Content, Integer> liquids = new HashMap<>(liquidCount);
         for (int i = 0; i < liquidCount; i++) {
             Identifier id = buf.readIdentifier();
             int count = buf.readVarInt();
             Content content = TWRegistries.CONTENT.get(id);
-            // 忽略无效 content，保持与原逻辑一致（原代码直接跳过）
-            if (content != null) {
-                liquids.put(content, count);
-            }
+            if (content != null) liquids.put(content, count);
         }
-
-        // 4. 额外物品要求
         int extraCount = buf.readVarInt();
         Map<Ingredient, Integer> extras = new HashMap<>(extraCount);
         for (int i = 0; i < extraCount; i++) {
@@ -174,7 +197,6 @@ public class DoughRecipeSerializer implements RecipeSerializer<DoughRecipe> {
             int count = buf.readVarInt();
             extras.put(ingredient, count);
         }
-
         return new DoughRecipe(output, flours, liquids, extras);
     }
 

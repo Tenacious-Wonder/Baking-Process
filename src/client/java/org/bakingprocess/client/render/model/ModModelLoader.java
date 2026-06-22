@@ -2,7 +2,6 @@ package org.bakingprocess.client.render.model;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.block.Block;
-import net.minecraft.client.util.ModelIdentifier;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
@@ -111,9 +110,8 @@ public class ModModelLoader implements ModelLoadingPlugin {
             Identifier itemId = Registries.ITEM.getId(flourItem);
 
             String flourSackModelName = itemId.getPath() + "_sack";
-            ModelIdentifier modelId = createItemModel(flourSackModelName);
-            MODELS_TO_LOAD.add(modelId.id());
-            LOGGER.debug("Dynamically registered flour sack model: {}", modelId);
+            Identifier modelId = createItemModel(flourSackModelName);
+            MODELS_TO_LOAD.add(modelId);
         }
     }
 
@@ -411,8 +409,8 @@ public class ModModelLoader implements ModelLoadingPlugin {
     /**
      * 创建物品模型的标识符。
      */
-    public static ModelIdentifier createItemModel(String itemPath) {
-        return new ModelIdentifier(Identifier.of(BakingProcess.MOD_ID, itemPath), "inventory");
+    public static Identifier createItemModel(String itemPath) {
+        return Identifier.of(BakingProcess.MOD_ID, "item/" + itemPath);
     }
 
     /**

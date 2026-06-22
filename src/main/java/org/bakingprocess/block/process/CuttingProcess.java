@@ -1,5 +1,6 @@
 package org.bakingprocess.block.process;
 
+import com.mojang.serialization.DataResult;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -9,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.SwordItem;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.recipe.Recipe;
 import net.minecraft.recipe.RecipeEntry;
@@ -403,9 +405,9 @@ public class CuttingProcess<T extends UpPlaceBlockEntity> extends AbstractProces
         nbt.putInt("TotalCuts", totalCuts);
 
         if (!inputStack.isEmpty()) {
-            NbtCompound inputNbt = new NbtCompound();
-            ItemStack.CODEC.decode(registryLookup.getOps(NbtOps.INSTANCE), inputNbt);
-            nbt.put("InputItem", inputNbt);
+            DataResult<NbtElement> result = ItemStack.CODEC.encodeStart(
+                    registryLookup.getOps(NbtOps.INSTANCE), inputStack);
+            result.ifSuccess(nbtElement -> nbt.put("InputItem", nbtElement));
         }
 
         if (currentRecipe != null) {

@@ -61,10 +61,30 @@ import java.util.Map;
 public class CutRecipeSerializer implements RecipeSerializer<CutRecipe> {
 
     private static final Codec<DefaultedList<ItemStack>> STATE_CODEC =
-            Codec.list(ItemStack.CODEC)
+            Codec.unboundedMap(
+                            Codec.STRING.xmap(Integer::parseInt, String::valueOf),
+                            ItemStack.CODEC
+                    )
                     .xmap(
-                            list -> DefaultedList.copyOf(ItemStack.EMPTY, list.toArray(ItemStack[]::new)),
-                            state -> state.stream().toList()
+                            map -> {
+                                DefaultedList<ItemStack> list = DefaultedList.ofSize(5, ItemStack.EMPTY);
+                                map.forEach((slot, stack) -> {
+                                    if (slot >= 0 && slot < 5) {
+                                        list.set(slot, stack);
+                                    }
+                                });
+                                return list;
+                            },
+                            list -> {
+                                Map<Integer, ItemStack> map = new HashMap<>();
+                                for (int i = 0; i < list.size(); i++) {
+                                    ItemStack stack = list.get(i);
+                                    if (!stack.isEmpty()) {
+                                        map.put(i, stack);
+                                    }
+                                }
+                                return map;
+                            }
                     );
 
     private static final Codec<Map<Integer, DefaultedList<ItemStack>>> CUT_STATES_CODEC =
@@ -82,12 +102,15 @@ public class CutRecipeSerializer implements RecipeSerializer<CutRecipe> {
                     Codec.INT.optionalFieldOf("totalCuts", 1)
                             .forGetter(CutRecipe::getTotalCuts),
 
-                    STATE_CODEC.fieldOf("defaultState")
+                    STATE_CODEC.optionalFieldOf("defaultState", DefaultedList.ofSize(5, ItemStack.EMPTY))
                             .forGetter(CutRecipe::getDefaultState),
 
                     CUT_STATES_CODEC.optionalFieldOf("cutStates", Map.of())
-                            .forGetter(CutRecipe::getCutStateMap)
-            ).apply(instance, (input, totalCuts, defaultState, cutStateMap) -> {
+                            .forGetter(CutRecipe::getCutStateMap),
+
+                    ItemStack.CODEC.optionalFieldOf("output", ItemStack.EMPTY)
+                            .forGetter(r -> ItemStack.EMPTY)
+            ).apply(instance, (input, totalCuts, defaultState, cutStateMap, ignoredOutput) -> {
                 Map<Integer, DefaultedList<ItemStack>> mutableMap = new HashMap<>(cutStateMap);
                 if (!mutableMap.containsKey(totalCuts)) {
                     mutableMap.put(totalCuts, defaultState);
@@ -103,21 +126,19 @@ public class CutRecipeSerializer implements RecipeSerializer<CutRecipe> {
         Ingredient.PACKET_CODEC.encode(buf, recipe.getInput());
         buf.writeVarInt(recipe.getTotalCuts());
 
-        // 默认状态
         DefaultedList<ItemStack> defaultState = recipe.getDefaultState();
         buf.writeVarInt(defaultState.size());
         for (ItemStack stack : defaultState) {
-            ItemStack.PACKET_CODEC.encode(buf, stack);
+            ItemStack.OPTIONAL_PACKET_CODEC.encode(buf, stack);
         }
 
-        // 切割状态表
-        Map<Integer, DefaultedList<ItemStack>> cutStateMap = recipe.getCutStateMap();
-        buf.writeVarInt(cutStateMap.size());
-        for (Map.Entry<Integer, DefaultedList<ItemStack>> entry : cutStateMap.entrySet()) {
+        Map<Integer, DefaultedList<ItemStack>> map = recipe.getCutStateMap();
+        buf.writeVarInt(map.size());
+        for (var entry : map.entrySet()) {
             buf.writeVarInt(entry.getKey());
             buf.writeVarInt(entry.getValue().size());
             for (ItemStack stack : entry.getValue()) {
-                ItemStack.PACKET_CODEC.encode(buf, stack);
+                ItemStack.OPTIONAL_PACKET_CODEC.encode(buf, stack);
             }
         }
     }
@@ -130,7 +151,7 @@ public class CutRecipeSerializer implements RecipeSerializer<CutRecipe> {
         int defaultSize = buf.readVarInt();
         DefaultedList<ItemStack> defaultState = DefaultedList.ofSize(defaultSize, ItemStack.EMPTY);
         for (int i = 0; i < defaultSize; i++) {
-            defaultState.set(i, ItemStack.PACKET_CODEC.decode(buf));
+            defaultState.set(i, ItemStack.OPTIONAL_PACKET_CODEC.decode(buf));
         }
 
         // 切割状态表
@@ -141,12 +162,11 @@ public class CutRecipeSerializer implements RecipeSerializer<CutRecipe> {
             int stateSize = buf.readVarInt();
             DefaultedList<ItemStack> state = DefaultedList.ofSize(stateSize, ItemStack.EMPTY);
             for (int j = 0; j < stateSize; j++) {
-                state.set(j, ItemStack.PACKET_CODEC.decode(buf));
+                state.set(j, ItemStack.OPTIONAL_PACKET_CODEC.decode(buf));
             }
             cutStateMap.put(cutIndex, state);
         }
 
-        // 保持逻辑：确保最终切割状态存在
         if (!cutStateMap.containsKey(totalCuts)) {
             cutStateMap.put(totalCuts, defaultState);
         }

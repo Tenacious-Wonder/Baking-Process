@@ -7,6 +7,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import org.bakingprocess.BakingProcess;
+import org.bakingprocess.client.render.model.ModModelLoader;
 import org.bakingprocess.item.FlourSackItem;
 import org.twcore.client.api.render.ReplaceItemModel;
 
@@ -32,10 +33,7 @@ public class FlourSackModelReplacer {
 
                 if (flourName != null) {
                     // 使用 MOD_ID 常量创建自定义模型标识符
-                    ModelIdentifier customModelId = new ModelIdentifier(
-                            Identifier.of(BakingProcess.MOD_ID, flourName),
-                            "inventory"
-                    );
+                    Identifier customModelId = ModModelLoader.createItemModel(flourName);
 
                     // 获取模型
                     BakedModel customModel = manager.getModel(customModelId);

@@ -518,7 +518,8 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
                 return false;
             }
         }
-        return true;
+
+        return liquidCounts.isEmpty() && flourCounts.isEmpty();
     }
 
     @Override

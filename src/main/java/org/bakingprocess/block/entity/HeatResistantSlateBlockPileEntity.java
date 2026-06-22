@@ -511,8 +511,6 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
      * 更新绑定的柴火堆
      */
     private void updateFirewood(World world) {
-        if (world.isClient) return;
-
         // 如果没有绑定柴火堆位置，清空缓存
         if (firewoodPos.isEmpty()) {
             firewoodEntities.clear();

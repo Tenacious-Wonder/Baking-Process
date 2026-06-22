@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 import net.minecraft.component.type.FoodComponents;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
+import net.minecraft.item.SwordItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
@@ -29,9 +30,11 @@ public class ModItems {
 
     // 厨具
     public static final Item BREAD_SPATULA = registerItem(ModBlocks.BREAD_SPATULA, new Item.Settings(),
-            ((block, settings) -> new ModSharpKitchenwareItem(block, settings, ModSharpKitchenwareItem.SpatulaMaterials.BREAD_SPATULA)));
+            ((block, settings) -> new ModSharpKitchenwareItem(block, settings.attributeModifiers(SwordItem.createAttributeModifiers(
+                    ModSharpKitchenwareItem.SpatulaMaterials.BREAD_SPATULA, 4, -3.5F)), ModSharpKitchenwareItem.SpatulaMaterials.BREAD_SPATULA)));
     public static final Item KITCHEN_KNIFE = registerItem(ModBlocks.KITCHEN_KNIFE, new Item.Settings(),
-            ((block, settings) -> new ModSharpKitchenwareItem(block, settings, ModSharpKitchenwareItem.SpatulaMaterials.KITCHEN_KNIFE)));
+            ((block, settings) -> new ModSharpKitchenwareItem(block, settings.attributeModifiers(SwordItem.createAttributeModifiers(
+                    ModSharpKitchenwareItem.SpatulaMaterials.KITCHEN_KNIFE, 1, 1)), ModSharpKitchenwareItem.SpatulaMaterials.KITCHEN_KNIFE)));
 
     // 粉尘
     public static final Item WHEAT_FLOUR = registerItem("wheat_flour",
