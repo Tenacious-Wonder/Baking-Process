@@ -6,7 +6,6 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;
-import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.IntProperty;
@@ -16,7 +15,6 @@ import net.minecraft.world.World;
 import org.dfood.block.ComplexFoodBlock;
 import org.dfood.block.FoodBlockBuilder;
 import org.bakingprocess.block.entity.FlourSackBlockEntity;
-import org.bakingprocess.item.FlourSackItem;
 import org.jetbrains.annotations.Nullable;
 
 public class FlourSackBlock extends ComplexFoodBlock implements BlockEntityProvider {

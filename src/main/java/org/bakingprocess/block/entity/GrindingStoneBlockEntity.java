@@ -316,7 +316,7 @@ public class GrindingStoneBlockEntity extends BlockEntity implements SidedInvent
     }
 
     @Override
-    public RecipeEntry<?> getLastRecipe() {
+    public @Nullable RecipeEntry<?> getLastRecipe() {
         return this.lastRecipe;
     }
 
