@@ -340,7 +340,7 @@ public class PlateBlockEntity extends BlockEntity implements PlatableBlockEntity
     }
 
     @Override
-    public int size() {
+    public int getSize() {
         return MAX_STEPS;
     }
 

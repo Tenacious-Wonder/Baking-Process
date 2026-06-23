@@ -167,7 +167,7 @@ public class PlatingProcess<T extends BlockEntity & PlatableBlockEntity> extends
 
             // 执行操作的消耗逻辑
             action.consume(context);
-            plate.markDirty();
+            context.blockEntity().markDirty();
 
             // 检查是否有完全匹配的配方
             checkForExactMatch(plate, null);

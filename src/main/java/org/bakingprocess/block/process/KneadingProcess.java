@@ -1,7 +1,6 @@
 package org.bakingprocess.block.process;
 
 import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventories;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
@@ -36,7 +35,7 @@ import java.util.*;
 /**
  * 揉面流程实现类，管理所有状态数据。
  */
-public class KneadingProcess<T extends BlockEntity & Inventory> extends AbstractProcess<T> implements Inventory, RecipeInput {
+public class KneadingProcess<T extends BlockEntity & Inventory> extends AbstractProcess<T> implements RecipeInput {
     /** 可加入盆中的额外物品集合 */
     public static final Set<Item> CAN_ADD_OTHER = Set.of(ModItems.SALT_CUBES, ModItems.SALT_FLOUR, Items.SUGAR, ModItems.SUGAR_FLOUR, Items.EGG);
     public static final Set<Item> CAN_ADD_FLOUR = Set.of(ModItems.WHEAT_FLOUR, ModItems.COCOA_FLOUR);
@@ -329,7 +328,7 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
 
         if (recipe.isPresent()) {
             // 消耗所有原料
-            clear();
+            clearExtra();
             flourCounts.clear();
             liquidCounts.clear();
             kneadingCount = 0;
@@ -407,7 +406,7 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
 
     @Override
     protected void onStart(World world, T blockEntit) {
-        clear();
+        clearExtra();
         flourCounts.clear();
         liquidCounts.clear();
         kneadingCount = 0;
@@ -416,7 +415,7 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
 
     @Override
     protected void onReset() {
-        clear();
+        clearExtra();
         flourCounts.clear();
         liquidCounts.clear();
         kneadingCount = 0;
@@ -497,18 +496,16 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
     // ============ Inventory接口实现 ============
 
     @Override
-    public int size() {
-        return TOTAL_SLOTS;
-    }
-
-    @Override
     public ItemStack getStackInSlot(int slot) {
-        return getStack(slot);
+        if (slot < 0 || slot >= extraInventory.size()) {
+            return ItemStack.EMPTY;
+        }
+        return extraInventory.get(slot);
     }
 
     @Override
     public int getSize() {
-        return size();
+        return TOTAL_SLOTS;
     }
 
     @Override
@@ -522,43 +519,7 @@ public class KneadingProcess<T extends BlockEntity & Inventory> extends Abstract
         return liquidCounts.isEmpty() && flourCounts.isEmpty();
     }
 
-    @Override
-    public ItemStack getStack(int slot) {
-        if (slot < 0 || slot >= extraInventory.size()) {
-            return ItemStack.EMPTY;
-        }
-        return extraInventory.get(slot);
-    }
-
-    @Override
-    public ItemStack removeStack(int slot, int amount) {
-        return Inventories.splitStack(extraInventory, slot, amount);
-    }
-
-    @Override
-    public ItemStack removeStack(int slot) {
-        return Inventories.removeStack(extraInventory, slot);
-    }
-
-    @Override
-    public void setStack(int slot, ItemStack stack) {
-        if (slot >= 0 && slot < extraInventory.size()) {
-            extraInventory.set(slot, stack);
-        }
-    }
-
-    @Override
-    public void markDirty() {
-
-    }
-
-    @Override
-    public boolean canPlayerUse(PlayerEntity player) {
-        return true;
-    }
-
-    @Override
-    public void clear() {
+    public void clearExtra() {
         extraInventory.clear();
     }
 
