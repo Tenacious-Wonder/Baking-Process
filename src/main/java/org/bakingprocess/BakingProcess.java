@@ -31,7 +31,7 @@ public class BakingProcess implements ModInitializer {
     }
 
     public static void registerCore() {
-        TwModManager.IMPL.register(BakingProcess.MOD_ID, 2);
+        TwModManager.IMPL.register(BakingProcess.MOD_ID, 3);
         ModConfigs.registerAll(TwConfig.forMod(BakingProcess.MOD_ID));
 
         AddItemPlayerAction.REMAPPING.put(ModItems.SALMON_CUBES, "msa");
