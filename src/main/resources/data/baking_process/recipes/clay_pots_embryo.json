@@ -1,4 +1,10 @@
 {
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "gardening"
+    }
+  ],
   "type": "gardening:pottery",
   "ingredient": {
     "item": "minecraft:clay_ball"
