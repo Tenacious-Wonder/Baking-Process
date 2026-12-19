@@ -22,7 +22,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.registries.RegistryObject;
 import org.bakingprocess.block.CrippledBlock;
 import org.bakingprocess.registry.ModItems;
-import org.dfood.block.FoodBlocks;
+import org.dfood.replace.FoodBlocks;
 import org.dfood.shape.FoodShapeHandle;
 import org.jetbrains.annotations.Nullable;
 import org.twcore.api.util.IntPropertyManager;

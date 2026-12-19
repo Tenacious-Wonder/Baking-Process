@@ -7,7 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.client.event.ModelEvent;
-import org.dfood.block.FoodBlocks;
+import org.dfood.replace.FoodBlocks;
 import org.bakingprocess.BakingProcess;
 import org.bakingprocess.content.DishesContent;
 import org.bakingprocess.content.ShapedDoughContent;
