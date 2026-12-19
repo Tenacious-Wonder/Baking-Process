@@ -194,8 +194,7 @@ dependencies {
 
     implementation fg.deobf("maven.modrinth:jade:${project.jade_version}")
 
-    implementation fg.deobf("org.twcore:tw-core:${project.tw_core_version}")
-//    implementation fg.deobf("org.twcore:tw-core:${project.tw_core_version}")
+    implementation fg.deobf("maven.modrinth:tw-core:${project.tw_core_version}")
     implementation fg.deobf("maven.modrinth:decorative-food:${project.decorative_food_version}")
 }
 
@@ -236,4 +235,3 @@ tasks.named('jar', Jar).configure {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
-
