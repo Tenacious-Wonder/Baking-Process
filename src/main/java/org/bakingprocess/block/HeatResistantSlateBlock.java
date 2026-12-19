@@ -32,7 +32,7 @@ import org.bakingprocess.registry.ModSounds;
 import org.jetbrains.annotations.Nullable;
 import org.twcore.api.block.UpPlaceBlock;
 import org.twcore.api.block.UpPlaceBlockEntity;
-import org.twcore.api.blockpile.CubeBlockPileHelper;
+
 
 import java.util.function.Predicate;
 
@@ -54,7 +54,7 @@ public class HeatResistantSlateBlock extends UpPlaceBlock {
 
         if (!world.isClientSide) {
             // 澶勭悊鏂瑰潡鏀剧疆
-            CubeBlockPileHelper.onBlockPlaced(world, pos, this);
+            
         }
     }
 
@@ -64,7 +64,7 @@ public class HeatResistantSlateBlock extends UpPlaceBlock {
 
         if (!world.isClientSide) {
             // 澶勭悊鐩搁偦鏂瑰潡鏇存柊锛屾��鏌ュ�氭柟鍧楃粨鏋勫畬鏁存�?
-            CubeBlockPileHelper.onNeighborUpdate(world, pos, this);
+            
         }
     }
 
@@ -78,7 +78,7 @@ public class HeatResistantSlateBlock extends UpPlaceBlock {
             }
 
             // 澶勭悊鏂瑰潡鐮村潖
-            CubeBlockPileHelper.onBlockBroken(world, pos, this);
+            
         }
 
         super.onRemove(state, world, pos, newState, moved);
@@ -235,3 +235,4 @@ public class HeatResistantSlateBlock extends UpPlaceBlock {
                 .build();
     }
 }
+

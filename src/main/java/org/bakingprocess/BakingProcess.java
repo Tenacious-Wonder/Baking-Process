@@ -21,12 +21,14 @@ import org.bakingprocess.integration.dfood.FoodBlocksModifier;
 import org.bakingprocess.item.FlourSackItem;
 import org.bakingprocess.registry.ModBlockEntityTypes;
 import org.bakingprocess.registry.ModItems;
+import org.bakingprocess.registry.ModBlocks;
 import org.bakingprocess.registry.RegistryInit;
 import org.bakingprocess.util.BakingProcessUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.twcore.api.TwModManager;
 import org.twcore.api.event.TwCoreRegisterEvent;
+import org.twcore.api.blockvolume.BlockVolumeRegistry;
 import org.twcore.api.sound.Item2BlockSounds;
 import org.twcore.container.AbstractMappedContainer;
 import org.twcore.process.playeraction.impl.AddItemPlayerAction;
@@ -49,6 +51,7 @@ public class BakingProcess {
 
     public static void register(TwCoreRegisterEvent event) {
         TwModManager.IMPL.register(BakingProcess.MOD_ID, 1);
+        BlockVolumeRegistry.register(ModBlocks.HEAT_RESISTANT_SLATE.get());
 
         AddItemPlayerAction.REMAPPING.put(ModItems.SALMON_CUBES.get(), "msa");
         ((AbstractMappedContainer) ContainerTypes.POTION.get()).registerContentMapping(Contents.MILK.get(), ModItems.MILK_POTION.get());
@@ -96,3 +99,4 @@ public class BakingProcess {
         }
     }
 }
+

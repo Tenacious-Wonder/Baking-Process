@@ -44,7 +44,9 @@ import org.bakingprocess.util.BakingProcessUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
-import org.twcore.api.block.UpPlaceBlockEntity;
+import org.twcore.api.block.UpPlaceBlockEntity;
+import org.twcore.api.blockvolume.BlockVolume;
+import org.twcore.api.blockvolume.BlockVolumeRegistry;
 import org.twcore.api.blockpile.CubeBlockPile;
 import org.twcore.api.blockpile.CubeBlockPileEntity;
 import org.twcore.api.blockpile.CubeBlockPileReference;
@@ -55,12 +57,17 @@ import java.util.*;
 
 public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implements CubeBlockPileEntity, WorldlyContainer, RecipeHolder, StackedContentsCompatible {
     protected static final int MIN_CHECK_INTERVAL = 10;
-    protected static final String PILE_REF_KEY = "CubeBlockPileRef";
+    protected static final String PILE_REF_KEY = "CubeBlockPileRef";
+    protected static final String VOLUME_KEY = "BlockVolume";
     protected static final double INPUT_OFFSET_Y = 0.1;
     protected static final int MIN_BAKING_TIME = 100; // 鏈�灏忕儤鐑ゆ椂闂?
     protected static final Logger LOGGER = BakingProcess.LOGGER;
 
-    protected CubeBlockPileReference cubeBlockPileRef;
+    protected CubeBlockPileReference cubeBlockPileRef;
+
+    /** New BlockVolume snapshot used by Forge and the client renderer. */
+    @Nullable
+    protected BlockVolume blockVolume;
     @Nullable
     protected BlockPattern.BlockPatternMatch currentStoveResult;
     @Nullable
@@ -99,7 +106,8 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
         if (cubeBlockPileRef != null && !cubeBlockPileRef.isDisposed()) {
             nbt.put(PILE_REF_KEY, cubeBlockPileRef.toNbt());
         }
-
+
+        if (blockVolume != null) nbt.put(VOLUME_KEY, blockVolume.toNbt());
         nbt.putBoolean("IsStoveValid", isValidStove);
         nbt.putInt("StoveStructureType", stoveStructureType);
 
@@ -145,6 +153,7 @@ public class HeatResistantSlateBlockPileEntity extends UpPlaceBlockEntity implem
             }
         }
 
+        if (nbt.contains(VOLUME_KEY)) this.blockVolume = BlockVolume.fromNbt(nbt.getCompound(VOLUME_KEY));
         this.isValidStove = nbt.getBoolean("IsStoveValid");
         this.stoveStructureType = nbt.getInt("StoveStructureType");
 
